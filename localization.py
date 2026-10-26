@@ -1,0 +1,160 @@
+import csv
+from pathlib import Path
+from typing import Literal
+
+
+Language = Literal["en", "es"]
+
+LANGUAGE_LABELS: dict[str, Language] = {"English": "en", "Español": "es"}
+LANGUAGE_NAMES: dict[Language, str] = {"en": "English", "es": "Español"}
+
+SPANISH_TRANSLATIONS = {
+    "NS Attendance": "Asistencia NS",
+    "What would you like to do?": "¿Qué te gustaría hacer?",
+    "Add a Student": "Agregar estudiante",
+    "Take Attendance": "Tomar asistencia",
+    "View/Edit Records": "Ver/Editar Registros",
+    "Back to main menu": "Volver al menú principal",
+    "Enter student name": "Escribe el nombre del estudiante",
+    "Students": "Estudiantes",
+    "No students added yet.": "Todavía no hay estudiantes.",
+    "Unable to load students: {error}": "No se pudieron cargar los estudiantes: {error}",
+    "Edit": "Editar",
+    "Student name required": "Se requiere el nombre del estudiante",
+    "Enter a student name before adding the student.": (
+        "Escribe el nombre del estudiante antes de agregarlo."
+    ),
+    "Unable to add student": "No se pudo agregar al estudiante",
+    "The student was not added.": "No se agregó al estudiante.",
+    "{student_name} added to the roster.": "{student_name} se agregó a la lista.",
+    "{student_name} is already on the roster; no changes made.": (
+        "{student_name} ya está en la lista; no se hicieron cambios."
+    ),
+    "Edit Student": "Editar estudiante",
+    "Enter a new name for {old_name}:": "Escribe un nuevo nombre para {old_name}:",
+    "Student name cannot be empty.": "El nombre del estudiante no puede estar vacío.",
+    "Unable to edit student": "No se pudo editar al estudiante",
+    "Unable to finish renaming the student and attendance history.": (
+        "No se pudo completar el cambio de nombre y actualizar el historial."
+    ),
+    "Renamed {old_name} to {new_name}; attendance history updated.": (
+        "Se cambió {old_name} a {new_name} y se actualizó el historial."
+    ),
+    "Attendance date: {date}": "Fecha de asistencia: {date}",
+    "Unable to load today's attendance: {error}": (
+        "No se pudo cargar la asistencia de hoy: {error}"
+    ),
+    "No students added yet. Add students from the menu first.": (
+        "Todavía no hay estudiantes. Primero agrégalos desde el menú."
+    ),
+    "Save Today's Attendance": "Guardar asistencia de hoy",
+    "Click a card to toggle its status": "Haz clic en una tarjeta para cambiar el estado",
+    "Present": "Presente",
+    "Absent": "Ausente",
+    "Attendance was not saved.": "No se guardó la asistencia.",
+    "Unsaved changes. Select Save Today's Attendance to keep them.": (
+        "Hay cambios sin guardar. Selecciona Guardar asistencia de hoy para conservarlos."
+    ),
+    "Saved attendance for {count} student(s) on {date}.": (
+        "Se guardó la asistencia de {count} estudiante(s) para el {date}."
+    ),
+    "View/Edit Attendance Records": "Ver/editar registros de asistencia",
+    "Attendance for selected date": "Asistencia de la fecha seleccionada",
+    "Unable to load attendance records: {error}": (
+        "No se pudieron cargar los registros de asistencia: {error}"
+    ),
+    "Save Changes": "Guardar cambios",
+    "Load Date": "Cargar fecha",
+    "Discard unsaved changes?": "¿Descartar los cambios sin guardar?",
+    "Attendance changes have not been saved. Leave this screen?": (
+        "Los cambios de asistencia no se han guardado. ¿Quieres salir de esta pantalla?"
+    ),
+    "Attendance changes have not been saved. Load another date?": (
+        "Los cambios de asistencia no se han guardado. ¿Quieres cargar otra fecha?"
+    ),
+    "Unable to load attendance records": "No se pudieron cargar los registros de asistencia",
+    "Attendance records could not be loaded.": "No se pudieron cargar los registros.",
+    "No attendance records found for {date}.": (
+        "No se encontraron registros de asistencia para el {date}."
+    ),
+    "Loaded {count} record(s) for {date}.": (
+        "Se cargaron {count} registro(s) para el {date}."
+    ),
+    "Today's attendance was not saved.": "No se guardó la asistencia de hoy.",
+    "Unable to save attendance": "No se pudo guardar la asistencia",
+    "Language settings error": "Error en la configuración del idioma",
+    "Unable to load saved language settings: {error}": (
+        "No se pudo cargar la configuración de idioma: {error}"
+    ),
+    "Unable to save language settings: {error}": (
+        "No se pudo guardar la configuración de idioma: {error}"
+    ),
+    "Add a student before taking attendance.": (
+        "Agrega un estudiante antes de tomar asistencia."
+    ),
+    "Add Student": "Agregar estudiante",
+    "Unsaved record changes. Select Save Changes to keep them.": (
+        "Hay cambios sin guardar. Selecciona Guardar cambios para conservarlos."
+    ),
+    "Save": "Guardar",
+    "Cancel": "Cancelar",
+    "Language": "Idioma",
+    "January": "Enero",
+    "February": "Febrero",
+    "March": "Marzo",
+    "April": "Abril",
+    "May": "Mayo",
+    "June": "Junio",
+    "July": "Julio",
+    "August": "Agosto",
+    "September": "Septiembre",
+    "October": "Octubre",
+    "November": "Noviembre",
+    "December": "Diciembre",
+}
+
+
+def translate(language: Language, text: str, **values: object) -> str:
+    """Translate a UI string and insert any dynamic values it contains."""
+    translated = SPANISH_TRANSLATIONS.get(text, text) if language == "es" else text
+    return translated.format(**values) if values else translated
+
+
+class LanguagePreferenceRepository:
+    """Persist the selected UI language in a small CSV settings file."""
+
+    def __init__(self, csv_path: Path) -> None:
+        self.csv_path = csv_path
+
+    def load_language(self) -> Language:
+        self.csv_path.parent.mkdir(parents=True, exist_ok=True)
+        if not self.csv_path.exists() or self.csv_path.stat().st_size == 0:
+            self.save_language("en")
+            return "en"
+
+        with self.csv_path.open("r", encoding="utf-8", newline="") as csv_file:
+            reader = csv.DictReader(csv_file)
+            if tuple(reader.fieldnames or ()) != ("Language",):
+                raise ValueError(
+                    "The language settings CSV must have the column Language."
+                )
+            rows = list(reader)
+
+        if len(rows) != 1 or None in rows[0]:
+            raise ValueError(
+                "The language settings CSV must contain exactly one language."
+            )
+        language = rows[0].get("Language")
+        if language not in ("en", "es"):
+            raise ValueError(f"Unsupported saved language: {language!r}.")
+        return language
+
+    def save_language(self, language: Language) -> None:
+        if language not in ("en", "es"):
+            raise ValueError(f"Unsupported language: {language!r}.")
+
+        self.csv_path.parent.mkdir(parents=True, exist_ok=True)
+        with self.csv_path.open("w", encoding="utf-8", newline="") as csv_file:
+            writer = csv.writer(csv_file)
+            writer.writerow(("Language",))
+            writer.writerow((language,))
