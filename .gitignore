@@ -23,4 +23,6 @@ Thumbs.db
 .DS_Store
 
 # Attendance records
-attendance.csv 
+attendance.csv
+students.csv
+language.csv
