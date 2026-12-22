@@ -1,0 +1,378 @@
+:root {
+  color-scheme: light;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: #f4f7f5;
+  color: #18322e;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  --green: #123a35;
+  --green-light: #e4f2ed;
+  --border: #d7e2dd;
+  --muted: #58706a;
+  --danger: #a33535;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  padding-bottom: var(--safe-bottom);
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+button {
+  min-height: 46px;
+  border: 0;
+  border-radius: 12px;
+  padding: 11px 16px;
+  color: #fff;
+  background: var(--green);
+  font-weight: 650;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 3px solid #e5a92e;
+  outline-offset: 2px;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+button.secondary {
+  color: var(--green);
+  background: var(--green-light);
+}
+
+button.subtle {
+  color: var(--muted);
+  background: #edf1ef;
+}
+
+button.small {
+  min-height: 40px;
+  padding: 8px 12px;
+}
+
+.app-shell {
+  width: min(100%, 760px);
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: max(18px, env(safe-area-inset-top, 0px)) 18px 28px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--green);
+  font-size: 1.08rem;
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.brand img {
+  width: 38px;
+  height: 38px;
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.top-actions select,
+.date-control input {
+  min-height: 42px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 10px;
+  color: #18322e;
+  background: #fff;
+}
+
+main {
+  display: block;
+}
+
+h1 {
+  margin: 0 0 8px;
+  color: var(--green);
+  font-size: clamp(1.55rem, 5vw, 2rem);
+  line-height: 1.2;
+}
+
+h2 {
+  margin: 0 0 14px;
+  font-size: 1.15rem;
+}
+
+p {
+  line-height: 1.5;
+}
+
+.intro {
+  margin: 0 0 22px;
+  color: var(--muted);
+}
+
+.panel {
+  margin: 14px 0;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 18px;
+  background: #fff;
+  box-shadow: 0 5px 18px rgb(18 58 53 / 5%);
+}
+
+.menu-grid,
+.button-row,
+.file-actions,
+.date-row {
+  display: grid;
+  gap: 10px;
+}
+
+.menu-grid button {
+  min-height: 58px;
+  text-align: left;
+}
+
+.button-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 18px;
+}
+
+.students-list {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.student-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+.student-name {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.add-form {
+  display: flex;
+  gap: 9px;
+}
+
+.add-form input {
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: #fff;
+}
+
+.attendance-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.attendance-card {
+  min-height: 106px;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  padding: 14px 10px;
+  color: #fff;
+  overflow-wrap: anywhere;
+  text-align: center;
+  background: #a33535;
+}
+
+.attendance-card.present {
+  background: #247353;
+}
+
+.attendance-card .card-name,
+.attendance-card .card-status {
+  display: block;
+}
+
+.attendance-card .card-status {
+  margin-top: 10px;
+  font-size: 0.86rem;
+  letter-spacing: 0.06em;
+}
+
+.date-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+}
+
+.date-control {
+  display: grid;
+  gap: 6px;
+}
+
+.date-control label,
+.file-card label {
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+
+.date-control input {
+  width: 100%;
+}
+
+.notice {
+  margin: 14px 0 0;
+  border-radius: 11px;
+  padding: 11px 13px;
+  color: #174b3b;
+  background: #e4f2ed;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.notice.error {
+  color: #812a2a;
+  background: #fbe8e7;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.empty {
+  padding: 18px 8px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.file-card {
+  display: grid;
+  gap: 10px;
+}
+
+.file-card p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.file-actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.import-label {
+  display: inline-flex;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  padding: 9px 12px;
+  color: var(--green);
+  background: var(--green-light);
+  font-weight: 650;
+  text-align: center;
+  cursor: pointer;
+}
+
+.import-label input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.backup-callout {
+  border-left: 4px solid #e5a92e;
+  padding: 10px 12px;
+  color: #59420e;
+  background: #fff7df;
+  line-height: 1.5;
+}
+
+.footer {
+  margin-top: 22px;
+  color: var(--muted);
+  font-size: 0.83rem;
+  line-height: 1.45;
+  text-align: center;
+}
+
+@media (min-width: 560px) {
+  .app-shell {
+    padding-right: 26px;
+    padding-left: 26px;
+  }
+
+  .menu-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .attendance-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 390px) {
+  .app-shell {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  .topbar {
+    align-items: flex-start;
+  }
+
+  .brand span {
+    max-width: 90px;
+  }
+
+  .top-actions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .top-actions button.small {
+    min-height: 38px;
+    padding: 7px 9px;
+  }
+
+  .panel {
+    padding: 14px;
+  }
+}

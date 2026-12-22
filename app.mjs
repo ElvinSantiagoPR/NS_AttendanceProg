@@ -1,0 +1,713 @@
+const STORAGE_KEY = "ns-attendance-web-v1";
+const STATUS_VALUES = ["Present", "Absent"];
+const appRoot = document.querySelector("#app");
+
+const translations = {
+  "NS Attendance": "Asistencia NS",
+  "What would you like to do?": "¿Qué te gustaría hacer?",
+  "Add a Student": "Agregar estudiante",
+  "Take Attendance": "Tomar asistencia",
+  "View/Edit Records": "Ver/Editar registros",
+  "CSV Files & Backup": "Archivos CSV y copia de seguridad",
+  "Back to main menu": "Volver al menú principal",
+  "Students": "Estudiantes",
+  "Enter student name": "Escribe el nombre del estudiante",
+  "Add Student": "Agregar estudiante",
+  "Edit": "Editar",
+  "No students added yet.": "Todavía no hay estudiantes.",
+  "Present": "Presente",
+  "Absent": "Ausente",
+  "Save Today's Attendance": "Guardar asistencia de hoy",
+  "Attendance for selected date": "Asistencia de la fecha seleccionada",
+  "Load Date": "Cargar fecha",
+  "Save Changes": "Guardar cambios",
+  "Language": "Idioma",
+  "English": "English",
+  "Español": "Español",
+  "Save": "Guardar",
+  "Cancel": "Cancelar",
+  "Import / replace CSV": "Importar / reemplazar CSV",
+  "Download CSV": "Descargar CSV",
+  "Attendance changes have not been saved. Discard them?": "Hay cambios de asistencia sin guardar. ¿Descartarlos?",
+  "Attendance changes have not been saved. Load another date?": "Hay cambios de asistencia sin guardar. ¿Cargar otra fecha?",
+  "Enter a student name before adding the student.": "Escribe el nombre del estudiante antes de agregarlo.",
+  "Student name cannot be empty.": "El nombre del estudiante no puede estar vacío.",
+  "is already on the roster; no changes made.": "ya está en la lista; no se hicieron cambios.",
+  "added to the roster.": "se agregó a la lista.",
+  "Enter a new name for": "Escribe un nuevo nombre para",
+  "Renamed": "Se cambió el nombre de",
+  "to": "a",
+  "attendance history updated.": "y se actualizó el historial de asistencia.",
+  "Attendance date": "Fecha de asistencia",
+  "No students added yet. Add students from the menu first.": "Todavía no hay estudiantes. Primero agrégalos desde el menú.",
+  "No attendance records found for this date.": "No se encontraron registros de asistencia para esta fecha.",
+  "Saved attendance for": "Se guardó la asistencia de",
+  "student(s) on": "estudiante(s) el",
+  "Choose a valid date.": "Selecciona una fecha válida.",
+  "Student roster": "Lista de estudiantes",
+  "Attendance records": "Registros de asistencia",
+  "Language preference": "Preferencia de idioma",
+  "CSV header: StudentName. Importing replaces the roster.": "Encabezado CSV: StudentName. La importación reemplaza la lista.",
+  "CSV header: Date,StudentName,Status. Importing replaces all records.": "Encabezado CSV: Date,StudentName,Status. La importación reemplaza todos los registros.",
+  "CSV header: Language, with one value: en or es.": "Encabezado CSV: Language, con un valor: en o es.",
+  "Important:": "Importante:",
+  "The app's browser copy is not a CSV backup. Download each CSV, then keep it in Files under On My iPad. Make sure iCloud Backup is enabled for this iPad.": "La copia del navegador no es un respaldo CSV. Descarga cada CSV y guárdalo en Archivos, dentro de En mi iPad. Asegúrate de que el respaldo de iCloud esté activado.",
+  "Importing a CSV replaces that file's data in the app. Export regularly; no attendance data is sent to a server.": "Importar un CSV reemplaza esos datos en la app. Exporta con frecuencia; los datos de asistencia no se envían a ningún servidor.",
+  "Importing": "Importar",
+  "will replace": "reemplazará",
+  "Continue?": "¿Continuar?",
+  "was imported successfully.": "se importó correctamente.",
+  "Could not import": "No se pudo importar",
+  "download started. Save it in On My iPad.": "se está descargando. Guárdalo en En mi iPad.",
+  "CSV files stay on this device unless you choose to export them. Keep exported files in On My iPad and include them in iCloud Backup.": "Los datos de asistencia permanecen en este navegador. Exporta los CSV y guárdalos en En mi iPad para incluirlos en el respaldo de iCloud.",
+};
+
+function t(english) {
+  return state.language === "es" ? (translations[english] || english) : english;
+}
+
+function localDateString(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function defaultState() {
+  return { students: [], records: [], language: "en" };
+}
+
+function validateStoredState(value) {
+  if (
+    !value
+    || !Array.isArray(value.students)
+    || !Array.isArray(value.records)
+    || !["en", "es"].includes(value.language)
+  ) {
+    throw new Error("Saved browser data has an unsupported format.");
+  }
+  for (const name of value.students) {
+    if (typeof name !== "string" || !name.trim()) {
+      throw new Error("Saved browser data contains an invalid student name.");
+    }
+  }
+  for (const record of value.records) {
+    if (
+      !record
+      || !isValidDate(record.date)
+      || typeof record.studentName !== "string"
+      || !record.studentName.trim()
+      || !STATUS_VALUES.includes(record.status)
+    ) {
+      throw new Error("Saved browser data contains an invalid attendance record.");
+    }
+  }
+  return {
+    students: value.students.map((name) => name.trim()),
+    records: value.records.map((record) => ({
+      date: record.date,
+      studentName: record.studentName.trim(),
+      status: record.status,
+    })),
+    language: value.language,
+  };
+}
+
+let state = defaultState();
+let initialStorageError = "";
+try {
+  const stored = window.localStorage.getItem(STORAGE_KEY);
+  if (stored !== null) state = validateStoredState(JSON.parse(stored));
+} catch (error) {
+  initialStorageError = `Unable to load saved browser data: ${error.message}`;
+}
+
+let screen = "menu";
+let notice = initialStorageError;
+let noticeIsError = Boolean(initialStorageError);
+let dailyDraft = null;
+let historyDraft = null;
+
+export function parseCsv(text) {
+  text = text.replace(/^\uFEFF/, "");
+  const rows = [];
+  let row = [];
+  let field = "";
+  let quoted = false;
+
+  for (let index = 0; index < text.length; index += 1) {
+    const character = text[index];
+    if (quoted) {
+      if (character === '"') {
+        if (text[index + 1] === '"') {
+          field += '"';
+          index += 1;
+        } else {
+          quoted = false;
+        }
+      } else {
+        field += character;
+      }
+    } else if (character === '"' && field.length === 0) {
+      quoted = true;
+    } else if (character === ",") {
+      row.push(field);
+      field = "";
+    } else if (character === "\r" || character === "\n") {
+      row.push(field);
+      rows.push(row);
+      row = [];
+      field = "";
+      if (character === "\r" && text[index + 1] === "\n") index += 1;
+    } else if (character === '"') {
+      throw new Error("CSV contains a quote in an unquoted field.");
+    } else {
+      field += character;
+    }
+  }
+
+  if (quoted) throw new Error("CSV contains an unclosed quoted field.");
+  if (field.length || row.length) {
+    row.push(field);
+    rows.push(row);
+  }
+  return rows;
+}
+
+export function encodeCsv(rows) {
+  return `${rows.map((row) => row.map((value) => {
+    const text = String(value);
+    return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+  }).join(",")).join("\r\n")}\r\n`;
+}
+
+function isValidDate(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split("-").map(Number);
+  const parsed = new Date(0);
+  parsed.setUTCFullYear(year, month - 1, day);
+  return parsed.getUTCFullYear() === year
+    && parsed.getUTCMonth() === month - 1
+    && parsed.getUTCDate() === day;
+}
+
+function studentKey(name) {
+  return name.trim().toLowerCase();
+}
+
+export function parseStudentsCsv(text) {
+  const rows = parseCsv(text);
+  if (!rows.length || rows[0].length !== 1 || rows[0][0] !== "StudentName") {
+    throw new Error("The student CSV must have the column StudentName.");
+  }
+  const students = [];
+  const seen = new Set();
+  for (const [index, row] of rows.slice(1).entries()) {
+    if (row.length !== 1) throw new Error(`Unexpected data on CSV row ${index + 2}.`);
+    const name = row[0].trim();
+    if (!name) throw new Error(`Student name is missing on CSV row ${index + 2}.`);
+    const key = studentKey(name);
+    if (seen.has(key)) throw new Error(`Duplicate student on CSV row ${index + 2}.`);
+    seen.add(key);
+    students.push(name);
+  }
+  return students;
+}
+
+export function parseAttendanceCsv(text) {
+  const rows = parseCsv(text);
+  if (
+    !rows.length
+    || rows[0].length !== 3
+    || rows[0][0] !== "Date"
+    || rows[0][1] !== "StudentName"
+    || rows[0][2] !== "Status"
+  ) {
+    throw new Error("The attendance CSV must have the columns Date,StudentName,Status.");
+  }
+  const records = [];
+  const seen = new Set();
+  for (const [index, row] of rows.slice(1).entries()) {
+    const rowNumber = index + 2;
+    if (row.length !== 3) throw new Error(`Unexpected data on CSV row ${rowNumber}.`);
+    const [date, rawName, status] = row;
+    const studentName = rawName.trim();
+    if (!studentName) throw new Error(`Student name is missing on CSV row ${rowNumber}.`);
+    if (!isValidDate(date)) throw new Error(`Invalid date on CSV row ${rowNumber}: ${date}.`);
+    if (!STATUS_VALUES.includes(status)) {
+      throw new Error(`Invalid attendance status on CSV row ${rowNumber}.`);
+    }
+    const key = `${date}\u0000${studentKey(studentName)}`;
+    if (seen.has(key)) throw new Error(`Duplicate attendance entry on CSV row ${rowNumber}.`);
+    seen.add(key);
+    records.push({ date, studentName, status });
+  }
+  return records;
+}
+
+function translateStatus(status) {
+  return t(status);
+}
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  })[character]);
+}
+
+function setNotice(message, isError = false) {
+  notice = message;
+  noticeIsError = isError;
+  render();
+}
+
+function commit(nextState, successMessage = "") {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
+  } catch (error) {
+    setNotice(`Unable to save browser data: ${error.message}`, true);
+    return false;
+  }
+  state = nextState;
+  if (successMessage) {
+    notice = successMessage;
+    noticeIsError = false;
+  }
+  render();
+  return true;
+}
+
+function isDirty(draft) {
+  return draft && JSON.stringify(draft.statuses) !== JSON.stringify(draft.savedStatuses);
+}
+
+function confirmLeavingDraft() {
+  if (!isDirty(dailyDraft) && !isDirty(historyDraft)) return true;
+  return window.confirm(t("Attendance changes have not been saved. Discard them?"));
+}
+
+function navigate(nextScreen) {
+  if (nextScreen !== screen && !confirmLeavingDraft()) return;
+  if (screen === "daily" && nextScreen !== "daily") dailyDraft = null;
+  if (screen === "history" && nextScreen !== "history") historyDraft = null;
+  screen = nextScreen;
+  notice = "";
+  noticeIsError = false;
+  if (screen === "daily") openDailyDraft();
+  if (screen === "history") openHistoryDraft(localDateString());
+  render();
+}
+
+function cloneStatuses(statuses) {
+  return Object.fromEntries(Object.entries(statuses));
+}
+
+function openDailyDraft() {
+  const date = localDateString();
+  const savedStatuses = {};
+  for (const record of state.records) {
+    if (record.date === date) savedStatuses[studentKey(record.studentName)] = record.status;
+  }
+  const statuses = Object.fromEntries(
+    state.students.map((name) => [
+      name,
+      savedStatuses[studentKey(name)] || "Absent",
+    ]),
+  );
+  dailyDraft = { date, statuses, savedStatuses: cloneStatuses(statuses) };
+}
+
+function openHistoryDraft(date) {
+  const statuses = Object.fromEntries(
+    state.records
+      .filter((record) => record.date === date)
+      .map((record) => [record.studentName, record.status]),
+  );
+  historyDraft = { date, statuses, savedStatuses: cloneStatuses(statuses) };
+}
+
+function mergeDay(records, date, statuses) {
+  const next = records.map((record) => ({ ...record }));
+  const indices = new Map(
+    next.map((record, index) => [
+      `${record.date}\u0000${studentKey(record.studentName)}`,
+      index,
+    ]),
+  );
+  for (const [studentName, status] of Object.entries(statuses)) {
+    const key = `${date}\u0000${studentKey(studentName)}`;
+    const record = { date, studentName, status };
+    if (indices.has(key)) next[indices.get(key)] = record;
+    else {
+      indices.set(key, next.length);
+      next.push(record);
+    }
+  }
+  return next;
+}
+
+function header(title, showFiles = true) {
+  return `
+    <header class="topbar">
+      <a class="brand" href="./" data-screen="menu">
+        <img src="./icon.svg" alt="">
+        <span>${t("NS Attendance")}</span>
+      </a>
+      <div class="top-actions">
+        ${showFiles ? `<button class="secondary small" data-screen="files">${t("CSV Files & Backup")}</button>` : ""}
+        <label class="muted" for="language-select">${t("Language")}</label>
+        <select id="language-select" aria-label="${t("Language")}">
+          <option value="en" ${state.language === "en" ? "selected" : ""}>English</option>
+          <option value="es" ${state.language === "es" ? "selected" : ""}>Español</option>
+        </select>
+      </div>
+    </header>
+    <main>
+      <h1>${title}</h1>
+      ${notice ? `<p class="notice ${noticeIsError ? "error" : ""}" role="status">${escapeHtml(notice)}</p>` : ""}
+      <div id="screen-content"></div>
+    </main>
+    <footer class="footer">${t("CSV files stay on this device unless you choose to export them. Keep exported files in On My iPad and include them in iCloud Backup.")}</footer>`;
+}
+
+function renderMenu(content) {
+  content.innerHTML = `
+    <section class="panel">
+      <p class="intro">${t("What would you like to do?")}</p>
+      <nav class="menu-grid" aria-label="${t("NS Attendance")}">
+        <button data-screen="students">${t("Add a Student")}</button>
+        <button data-screen="daily">${t("Take Attendance")}</button>
+        <button class="secondary" data-screen="history">${t("View/Edit Records")}</button>
+        <button class="secondary" data-screen="files">${t("CSV Files & Backup")}</button>
+      </nav>
+    </section>`;
+}
+
+function renderStudents(content) {
+  content.innerHTML = `
+    <section class="panel">
+      <form id="add-student-form" class="add-form">
+        <input id="student-name" name="student" autocomplete="off" placeholder="${t("Enter student name")}" required>
+        <button type="submit">${t("Add Student")}</button>
+      </form>
+      <h2>${t("Students")} (${state.students.length})</h2>
+      <div class="students-list">
+        ${state.students.length
+          ? state.students.map((name, index) => `
+            <div class="student-row">
+              <span class="student-name">${escapeHtml(name)}</span>
+              <button class="secondary small" data-edit-student="${index}">${t("Edit")}</button>
+            </div>`).join("")
+          : `<p class="empty">${t("No students added yet.")}</p>`}
+      </div>
+      <div class="button-row"><button class="subtle" data-screen="menu">${t("Back to main menu")}</button></div>
+    </section>`;
+
+  content.querySelector("#add-student-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const input = content.querySelector("#student-name");
+    const name = input.value.trim();
+    if (!name) {
+      setNotice(t("Enter a student name before adding the student."), true);
+      return;
+    }
+    if (state.students.some((existing) => studentKey(existing) === studentKey(name))) {
+      setNotice(`${name} ${t("is already on the roster; no changes made.")}`);
+      return;
+    }
+    const next = { ...state, students: [...state.students, name] };
+    commit(next, `${name} ${t("added to the roster.")}`);
+  });
+  content.querySelectorAll("[data-edit-student]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const index = Number(button.dataset.editStudent);
+      const oldName = state.students[index];
+      const prompted = window.prompt(
+        `${t("Enter a new name for")} ${oldName}:`,
+        oldName,
+      );
+      if (prompted === null) return;
+      const newName = prompted.trim();
+      if (!newName) {
+        setNotice(t("Student name cannot be empty."), true);
+        return;
+      }
+      if (
+        state.students.some((name, studentIndex) =>
+          studentIndex !== index && studentKey(name) === studentKey(newName))
+      ) {
+        setNotice(`${newName} ${t("is already on the roster; no changes made.")}`, true);
+        return;
+      }
+      const next = {
+        ...state,
+        students: state.students.map((name, studentIndex) =>
+          studentIndex === index ? newName : name),
+        records: state.records.map((record) =>
+          studentKey(record.studentName) === studentKey(oldName)
+            ? { ...record, studentName: newName }
+            : record),
+      };
+      commit(next, `${t("Renamed")} ${oldName} ${t("to")} ${newName}; ${t("attendance history updated.")}`);
+    });
+  });
+}
+
+function statusCards(statuses) {
+  const names = Object.keys(statuses).sort((left, right) => left.localeCompare(right));
+  if (!names.length) return `<p class="empty">${t("No attendance records found for this date.")}</p>`;
+  return `<div class="attendance-list">${names.map((name) => {
+    const present = statuses[name] === "Present";
+    return `
+      <button class="attendance-card ${present ? "present" : ""}" data-student="${escapeHtml(name)}" aria-pressed="${present}">
+        <span class="card-name">${escapeHtml(name)}</span>
+        <span class="card-status">${translateStatus(statuses[name]).toLocaleUpperCase()}</span>
+      </button>`;
+  }).join("")}</div>`;
+}
+
+function bindStatusCards(content, statuses, onToggle) {
+  content.querySelectorAll("[data-student]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const name = button.dataset.student;
+      statuses[name] = statuses[name] === "Present" ? "Absent" : "Present";
+      onToggle();
+    });
+  });
+}
+
+function renderDaily(content) {
+  if (!dailyDraft) openDailyDraft();
+  const draft = dailyDraft;
+  const disabled = state.students.length === 0;
+  content.innerHTML = `
+    <section class="panel">
+      <p class="intro">${t("Attendance date")}: <strong>${draft.date}</strong></p>
+      ${state.students.length
+        ? statusCards(draft.statuses)
+        : `<p class="empty">${t("No students added yet. Add students from the menu first.")}</p>`}
+      <div class="button-row">
+        <button id="save-daily" ${disabled ? "disabled" : ""}>${t("Save Today's Attendance")}</button>
+        <button class="subtle" data-screen="menu">${t("Back to main menu")}</button>
+      </div>
+    </section>`;
+  bindStatusCards(content, draft.statuses, render);
+  content.querySelector("#save-daily").addEventListener("click", () => {
+    const next = { ...state, records: mergeDay(state.records, draft.date, draft.statuses) };
+    if (commit(next, `${t("Saved attendance for")} ${Object.keys(draft.statuses).length} ${t("student(s) on")} ${draft.date}.`)) {
+      dailyDraft = {
+        ...draft,
+        savedStatuses: cloneStatuses(draft.statuses),
+      };
+      render();
+    }
+  });
+}
+
+function renderHistory(content) {
+  if (!historyDraft) openHistoryDraft(localDateString());
+  const draft = historyDraft;
+  const hasRecords = Object.keys(draft.statuses).length > 0;
+  content.innerHTML = `
+    <section class="panel">
+      <div class="date-row">
+        <div class="date-control">
+          <label for="history-date">${t("Attendance date")}</label>
+          <input id="history-date" type="date" value="${draft.date}">
+        </div>
+        <button id="load-history" class="secondary">${t("Load Date")}</button>
+      </div>
+      <h2>${t("Attendance for selected date")}</h2>
+      ${hasRecords
+        ? statusCards(draft.statuses)
+        : `<p class="empty">${t("No attendance records found for this date.")}</p>`}
+      <div class="button-row">
+        <button id="save-history" ${hasRecords ? "" : "disabled"}>${t("Save Changes")}</button>
+        <button class="subtle" data-screen="menu">${t("Back to main menu")}</button>
+      </div>
+    </section>`;
+  bindStatusCards(content, draft.statuses, render);
+  content.querySelector("#load-history").addEventListener("click", () => {
+    if (isDirty(draft) && !window.confirm(t("Attendance changes have not been saved. Load another date?"))) {
+      return;
+    }
+    const selectedDate = content.querySelector("#history-date").value;
+    if (!isValidDate(selectedDate)) {
+      setNotice(t("Choose a valid date."), true);
+      return;
+    }
+    openHistoryDraft(selectedDate);
+    notice = "";
+    render();
+  });
+  content.querySelector("#save-history").addEventListener("click", () => {
+    if (!Object.keys(draft.statuses).length) return;
+    const next = { ...state, records: mergeDay(state.records, draft.date, draft.statuses) };
+    if (commit(next, `${t("Saved attendance for")} ${Object.keys(draft.statuses).length} ${t("student(s) on")} ${draft.date}.`)) {
+      historyDraft = {
+        ...draft,
+        savedStatuses: cloneStatuses(draft.statuses),
+      };
+      render();
+    }
+  });
+}
+
+const csvDefinitions = [
+  {
+    key: "students",
+    filename: "students.csv",
+    title: "Student roster",
+    description: "CSV header: StudentName. Importing replaces the roster.",
+    serialize: () => encodeCsv([["StudentName"], ...state.students.map((name) => [name])]),
+    parse: parseStudentsCsv,
+    replace: (next, value) => ({ ...next, students: value }),
+  },
+  {
+    key: "attendance",
+    filename: "attendance.csv",
+    title: "Attendance records",
+    description: "CSV header: Date,StudentName,Status. Importing replaces all records.",
+    serialize: () => encodeCsv([
+      ["Date", "StudentName", "Status"],
+      ...state.records.map((record) => [record.date, record.studentName, record.status]),
+    ]),
+    parse: parseAttendanceCsv,
+    replace: (next, value) => ({ ...next, records: value }),
+  },
+  {
+    key: "language",
+    filename: "language.csv",
+    title: "Language preference",
+    description: "CSV header: Language, with one value: en or es.",
+    serialize: () => encodeCsv([["Language"], [state.language]]),
+    parse: (text) => {
+      const rows = parseCsv(text);
+      if (
+        rows.length !== 2
+        || rows[0].length !== 1
+        || rows[0][0] !== "Language"
+        || rows[1].length !== 1
+        || !["en", "es"].includes(rows[1][0])
+      ) {
+        throw new Error("The language CSV must contain one Language value: en or es.");
+      }
+      return rows[1][0];
+    },
+    replace: (next, value) => ({ ...next, language: value }),
+  },
+];
+
+function downloadCsv(definition) {
+  const blob = new Blob([definition.serialize()], {
+    type: "text/csv;charset=utf-8",
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = definition.filename;
+  link.hidden = true;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setNotice(`${definition.filename} ${t("download started. Save it in On My iPad.")}`);
+}
+
+function renderFiles(content) {
+  content.innerHTML = `
+    <section class="panel">
+      <div class="backup-callout">
+        <strong>${t("Important:")}</strong>
+        ${t("The app's browser copy is not a CSV backup. Download each CSV, then keep it in Files under On My iPad. Make sure iCloud Backup is enabled for this iPad.")}
+      </div>
+      <p class="intro">${t("Importing a CSV replaces that file's data in the app. Export regularly; no attendance data is sent to a server.")}</p>
+      ${csvDefinitions.map((definition) => `
+        <article class="panel file-card">
+          <h2>${t(definition.title)}</h2>
+          <p>${t(definition.description)}</p>
+          <div class="file-actions">
+            <button data-download="${definition.key}">${t("Download CSV")}</button>
+            <label class="import-label">
+              ${t("Import / replace CSV")}
+              <input type="file" accept=".csv,text/csv" data-import="${definition.key}">
+            </label>
+          </div>
+        </article>`).join("")}
+      <button class="subtle" data-screen="menu">${t("Back to main menu")}</button>
+    </section>`;
+
+  content.querySelectorAll("[data-download]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const definition = csvDefinitions.find((item) => item.key === button.dataset.download);
+      downloadCsv(definition);
+    });
+  });
+  content.querySelectorAll("[data-import]").forEach((input) => {
+    input.addEventListener("change", async () => {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const definition = csvDefinitions.find((item) => item.key === input.dataset.import);
+      if (!window.confirm(`${t("Importing")} ${file.name} ${t("will replace")} ${t(definition.title)}. ${t("Continue?")}`)) {
+        input.value = "";
+        return;
+      }
+      try {
+        const parsed = definition.parse(await file.text());
+        const next = definition.replace(state, parsed);
+        if (commit(next, `${file.name} ${t("was imported successfully.")}`)) {
+          dailyDraft = null;
+          historyDraft = null;
+          screen = "files";
+          render();
+        }
+      } catch (error) {
+        setNotice(`${t("Could not import")} ${file.name}: ${error.message}`, true);
+      } finally {
+        input.value = "";
+      }
+    });
+  });
+}
+
+function render() {
+  if (!appRoot) return;
+  const title = {
+    menu: t("NS Attendance"),
+    students: t("Add a Student"),
+    daily: t("Take Attendance"),
+    history: t("View/Edit Records"),
+    files: t("CSV Files & Backup"),
+  }[screen];
+  appRoot.innerHTML = `<div class="app-shell">${header(title, screen !== "files")}</div>`;
+  const content = appRoot.querySelector("#screen-content");
+  if (screen === "menu") renderMenu(content);
+  else if (screen === "students") renderStudents(content);
+  else if (screen === "daily") renderDaily(content);
+  else if (screen === "history") renderHistory(content);
+  else renderFiles(content);
+
+  appRoot.querySelectorAll("[data-screen]").forEach((button) => {
+    button.addEventListener("click", (event) => {
+      event.preventDefault();
+      navigate(button.dataset.screen);
+    });
+  });
+  appRoot.querySelector("#language-select").addEventListener("change", (event) => {
+    commit({ ...state, language: event.target.value });
+  });
+}
+
+if (appRoot) {
+  render();
+  if ("serviceWorker" in navigator && window.location.protocol !== "file:") {
+    navigator.serviceWorker.register("./service-worker.js").catch((error) => {
+      setNotice(`Offline app setup failed: ${error.message}`, true);
+    });
+  }
+}
+

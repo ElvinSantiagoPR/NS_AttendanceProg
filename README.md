@@ -1,6 +1,7 @@
 # NS Attendance
 
-A Windows desktop attendance app built with CustomTkinter and CSV storage.
+An attendance app with a Windows desktop version and an iPad-friendly browser
+version. Both use the same CSV formats.
 
 ## Architecture
 
@@ -11,6 +12,9 @@ A Windows desktop attendance app built with CustomTkinter and CSV storage.
   for attendance and the student roster.
 - `localization.py` contains English/Spanish interface text and persists the
   selected language in `language.csv`.
+- `index.html`, `app.mjs`, and `styles.css` make up the standalone iPad browser
+  app. It stores working data in the browser and imports/exports the CSV files
+  on demand.
 - `tests/` contains standard-library tests for CSV persistence.
 
 The app stores the student roster in `students.csv` with the `StudentName`
@@ -38,6 +42,38 @@ dates or leaving the screen.
 Use the language selector in the top-right corner of any screen to switch
 between English and Spanish. The app switches immediately, preserves current
 form/attendance edits, and remembers the selection in `language.csv`.
+
+## Use on an iPad
+
+The iPad version is a static web app, not an iOS `.ipa`. It can be added to the
+iPad Home Screen from Safari and works offline after its first successful load.
+It needs no app backend or subscription, and attendance data is not sent to the
+site that hosts the app. The app's browser storage is only a working copy;
+export the CSV files to keep backups.
+
+To publish it at no cost, host the repository's static files over HTTPS (for
+example, GitHub Pages; on GitHub Free, Pages is available for public
+repositories). Enable Pages in the repository's **Settings > Pages** and serve
+the repository root. The site's files are public when using a public
+repository, but the CSV data remains on the iPad.
+
+1. On the iPad, open the published HTTPS address in Safari, tap **Share**, then
+   **Add to Home Screen**. Launch it from the new Home Screen icon.
+2. In iPad **Settings > Apps > Safari > Downloads**, choose **On My iPad**.
+3. In the app, open **CSV Files & Backup** and download `students.csv`,
+   `attendance.csv`, and `language.csv`. They will be in **Files > On My iPad >
+   Downloads**. Keep these files there and make sure **iCloud Backup** is
+   enabled for the iPad and has available storage. iCloud Backup includes
+   on-device data that is not already synced; check that Safari/Files data is
+   included in the device's backup settings.
+4. To restore or move data into the app, use **Import / replace CSV** for each
+   file. Importing replaces that file's data in the browser app.
+
+There is no automatic cloud sync: downloading the CSVs to **On My iPad** is a
+manual backup step. The browser app keeps the attendance and roster CSV schemas
+compatible with the Windows app. The Windows app itself cannot run as a native
+iPad app; building an installable iOS package requires Apple's iOS build tools
+on a Mac.
 
 ## Run from source
 
