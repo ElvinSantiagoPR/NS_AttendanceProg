@@ -146,6 +146,31 @@ class PaymentRepositoryTests(unittest.TestCase):
                 [PaymentRecord("2026-12", "John Smith", "Pending")],
             )
 
+    def test_payment_changes_preserve_other_students_and_months(self) -> None:
+        self.repository.save_month(
+            "2026-12",
+            [
+                PaymentRecord("2026-12", "Ana", "Unpaid"),
+                PaymentRecord("2026-12", "Former Student", "Paid"),
+            ],
+        )
+        self.repository.save_month(
+            "2026-11", [PaymentRecord("2026-11", "Ana", "Paid")]
+        )
+
+        self.repository.save_payment_changes(
+            "2026-12", [PaymentRecord("2026-12", "ana", "Paid")]
+        )
+
+        self.assertEqual(
+            self.repository.load_records(),
+            [
+                PaymentRecord("2026-11", "Ana", "Paid"),
+                PaymentRecord("2026-12", "ana", "Paid"),
+                PaymentRecord("2026-12", "Former Student", "Paid"),
+            ],
+        )
+
 
 class StudentRepositoryTests(unittest.TestCase):
     def setUp(self) -> None:

@@ -11,6 +11,7 @@ from attendance import (
     AttendanceStatus,
     PaymentRecord,
     PaymentRepository,
+    PaymentStatus,
     StudentRepository,
 )
 from localization import (
@@ -141,6 +142,9 @@ class AttendanceApp(ctk.CTk):
             state["loaded_date"] = self.attendance_date
             state["statuses"] = self.attendance_statuses.copy()
             state["saved_statuses"] = self.record_saved_statuses.copy()
+            state["payment_statuses"] = self.record_payment_statuses.copy()
+            state["saved_payment_statuses"] = self.record_saved_payment_statuses.copy()
+            state["selected_student"] = self.record_selected_student
         elif screen == "payments":
             state["month"] = self.payment_month_entry.get()
             state["statuses"] = self.payment_statuses.copy()
@@ -775,11 +779,11 @@ class AttendanceApp(ctk.CTk):
             )
 
     def _show_view_edit_records(self) -> None:
-        """Build the date-based editor for attendance that is already saved.
+        """Build the date-based editor for one student's saved records.
 
         The year dropdown is limited to years with records plus the current
         year. This keeps the selector practical while still making historical
-        dates available. Statuses remain in memory until Save Changes is used.
+        dates available. Attendance and payment edits share one save action.
         """
         self.current_screen = "view_records"
         restore_state = getattr(self, "_language_restore_state", {})
@@ -795,6 +799,10 @@ class AttendanceApp(ctk.CTk):
         self.attendance_date = loaded_date
         self.attendance_statuses = {}
         self.record_saved_statuses = {}
+        self.record_payment_statuses: dict[str, PaymentStatus] = {}
+        self.record_saved_payment_statuses: dict[str, PaymentStatus] = {}
+        self.record_selected_student: str | None = None
+        self.attendance_cards = {}
 
         try:
             records = self.attendance_repository.load_records()
@@ -809,6 +817,16 @@ class AttendanceApp(ctk.CTk):
                 | {self.attendance_date.year}
             )
             initial_load_error = ""
+
+        try:
+            payment_years = {
+                int(record.month[:4])
+                for record in self.payment_repository.load_records()
+            }
+        except (OSError, csv.Error, ValueError) as error:
+            initial_load_error = str(error)
+        else:
+            available_years = sorted(set(available_years) | payment_years)
 
         # Month/day/year are separate controls so a date can be selected
         # without typing. The month and year callbacks adjust valid day values.
@@ -853,14 +871,32 @@ class AttendanceApp(ctk.CTk):
 
         self.record_cards_frame = ctk.CTkScrollableFrame(
             page,
-            label_text=self._t("Attendance for selected date"),
+            label_text=self._t("Students"),
         )
         self.record_cards_frame.grid(row=2, column=0, sticky="nsew")
         for column in range(3):
             self.record_cards_frame.grid_columnconfigure(column, weight=1)
 
+        editor_frame = ctk.CTkFrame(page, fg_color="transparent")
+        editor_frame.grid(row=3, column=0, pady=(8, 0), sticky="ew")
+        editor_frame.grid_columnconfigure((0, 1), weight=1)
+        self.record_editor_label = ctk.CTkLabel(
+            editor_frame, text=self._t("Select a student to edit."), anchor="w"
+        )
+        self.record_editor_label.grid(row=0, column=0, columnspan=2, sticky="ew")
+        self.record_attendance_button = ctk.CTkButton(
+            editor_frame, text=self._t("Attendance"), state="disabled",
+            command=self._toggle_record_attendance,
+        )
+        self.record_attendance_button.grid(row=1, column=0, padx=(0, 5), pady=4, sticky="ew")
+        self.record_payment_button = ctk.CTkButton(
+            editor_frame, text=self._t("Payment"), state="disabled",
+            command=self._toggle_record_payment,
+        )
+        self.record_payment_button.grid(row=1, column=1, padx=(5, 0), pady=4, sticky="ew")
+
         status_label = ctk.CTkLabel(page, text="", anchor="w")
-        status_label.grid(row=3, column=0, pady=(8, 0), sticky="ew")
+        status_label.grid(row=4, column=0, pady=(8, 0), sticky="ew")
         self.attendance_status_label = status_label
         if initial_load_error:
             status_label.configure(
@@ -872,8 +908,8 @@ class AttendanceApp(ctk.CTk):
 
         self.record_save_button = ctk.CTkButton(
             page,
-            text=self._t("Save Changes"),
-            command=lambda: self._save_attendance_day(status_label),
+            text=self._t("Save Edits"),
+            command=lambda: self._save_record_edits(status_label),
             height=42,
             state="disabled",
         )
@@ -884,9 +920,9 @@ class AttendanceApp(ctk.CTk):
             width=220,
             fg_color=("gray70", "gray30"),
             hover_color=("gray60", "gray25"),
-        ).grid(row=4, column=0, padx=4, pady=(10, 0))
+        ).grid(row=5, column=0, padx=4, pady=(10, 0))
         self.record_save_button.configure(width=260)
-        self.record_save_button.grid(row=5, column=0, pady=(10, 0))
+        self.record_save_button.grid(row=6, column=0, pady=(10, 0))
 
         ctk.CTkButton(
             date_controls,
@@ -905,19 +941,19 @@ class AttendanceApp(ctk.CTk):
             if isinstance(restored_statuses, dict) and isinstance(saved_statuses, dict):
                 self.attendance_statuses = restored_statuses.copy()
                 self.record_saved_statuses = saved_statuses.copy()
-                for student_name, status in self.attendance_statuses.items():
-                    if student_name not in self.attendance_cards:
-                        continue
-                    self._update_attendance_card(student_name, status)
-                self.record_save_button.configure(
-                    state="normal" if self.attendance_statuses else "disabled"
+            restored_payments = restore_state.get("payment_statuses", {})
+            saved_payments = restore_state.get("saved_payment_statuses", {})
+            if isinstance(restored_payments, dict) and isinstance(saved_payments, dict):
+                self.record_payment_statuses = restored_payments.copy()
+                self.record_saved_payment_statuses = saved_payments.copy()
+            restored_student = restore_state.get("selected_student")
+            if isinstance(restored_student, str) and restored_student in self.record_payment_statuses:
+                self.record_selected_student = restored_student
+                self._update_record_editor()
+            if self._record_editor_dirty():
+                status_label.configure(
+                    text=self._t("Unsaved changes. Select Save Edits to keep them.")
                 )
-                if self.attendance_statuses != self.record_saved_statuses:
-                    status_label.configure(
-                        text=self._t(
-                            "Unsaved record changes. Select Save Changes to keep them."
-                        )
-                    )
 
     def _update_day_menu(
         self,
@@ -955,6 +991,12 @@ class AttendanceApp(ctk.CTk):
         ).index(month_menu.get()) + 1
         return date(int(year_menu.get()), month, int(day_menu.get()))
 
+    def _record_editor_dirty(self) -> bool:
+        return (
+            self.attendance_statuses != self.record_saved_statuses
+            or self.record_payment_statuses != self.record_saved_payment_statuses
+        )
+
     def _leave_record_editor(self) -> None:
         """Return to the menu, asking first if the current day has unsaved edits.
 
@@ -962,10 +1004,10 @@ class AttendanceApp(ctk.CTk):
         changes even if the user toggles a card more than once.
         """
         if (
-            self.attendance_statuses != self.record_saved_statuses
+            self._record_editor_dirty()
             and not messagebox.askyesno(
                 self._t("Discard unsaved changes?"),
-                self._t("Attendance changes have not been saved. Leave this screen?"),
+                self._t("Attendance or payment changes have not been saved. Leave this screen?"),
                 parent=self,
             )
         ):
@@ -977,17 +1019,12 @@ class AttendanceApp(ctk.CTk):
         selected_date: date,
         status_label: ctk.CTkLabel,
     ) -> None:
-        """Load all saved attendance rows for one date into editable cards.
-
-        If the current date has edits, ask before replacing its in-memory state.
-        An empty result is shown as an informational message and cannot be
-        saved, because there are no existing student records for that date.
-        """
+        """Load saved attendance and the selected month's roster payments."""
         if (
-            self.attendance_statuses != self.record_saved_statuses
+            self._record_editor_dirty()
             and not messagebox.askyesno(
                 self._t("Discard unsaved changes?"),
-                self._t("Attendance changes have not been saved. Load another date?"),
+                self._t("Attendance or payment changes have not been saved. Load another date?"),
                 parent=self,
             )
         ):
@@ -995,54 +1032,66 @@ class AttendanceApp(ctk.CTk):
 
         try:
             records = self.attendance_repository.load_records()
+            students = self.student_repository.load_students()
+            payments = self.payment_repository.load_records()
         except (OSError, csv.Error, ValueError) as error:
             messagebox.showerror(
-                self._t("Unable to load attendance records"), str(error), parent=self
+                self._t("Unable to load records"), str(error), parent=self
             )
             status_label.configure(
-                text=self._t("Attendance records could not be loaded.")
+                text=self._t("Records could not be loaded.")
             )
             return
 
-        selected_records = [
-            record for record in records if record.date == selected_date
-        ]
+        selected_records = [record for record in records if record.date == selected_date]
+        month = selected_date.strftime("%Y-%m")
+        selected_payments = [record for record in payments if record.month == month]
+        names = {student.casefold(): student for student in students}
+        for record in selected_records:
+            names.setdefault(record.student_name.casefold(), record.student_name)
+        for record in selected_payments:
+            names.setdefault(record.student_name.casefold(), record.student_name)
         self.attendance_date = selected_date
-        # The dictionary is the editable screen state; the copy is its
-        # checkpoint used by the discard prompt until the next successful save.
         self.attendance_statuses = {
-            record.student_name: record.status for record in selected_records
+            names[record.student_name.casefold()]: record.status
+            for record in selected_records
         }
-        # This snapshot is the baseline used to detect unsaved edits.
         self.record_saved_statuses = self.attendance_statuses.copy()
-        self.attendance_cards = {}
+        payments_by_name = {
+            record.student_name.casefold(): record.status
+            for record in selected_payments
+        }
+        self.record_payment_statuses = {
+            name: payments_by_name.get(key, "Unpaid")
+            for key, name in names.items()
+        }
+        self.record_saved_payment_statuses = self.record_payment_statuses.copy()
+        self.record_selected_student = None
 
         for widget in self.record_cards_frame.winfo_children():
             widget.destroy()
 
-        if not selected_records:
+        if not names:
             ctk.CTkLabel(
                 self.record_cards_frame,
-                text=self._t(
-                    "No attendance records found for {date}.",
-                    date=selected_date.isoformat(),
-                ),
-                text_color=("gray40", "gray70"),
-            ).grid(row=0, column=0, columnspan=3, padx=8, pady=12, sticky="w")
-            self.record_save_button.configure(state="disabled")
-            status_label.configure(text="")
-            return
-
-        for index, record in enumerate(
-            sorted(selected_records, key=lambda item: item.student_name.casefold())
-        ):
-            self._add_attendance_card(
-                index,
-                record.student_name,
-                parent=self.record_cards_frame,
+                text=self._t("No students added yet."),
+            ).grid(row=0, column=0, columnspan=3, padx=8, pady=8, sticky="w")
+        for index, student in enumerate(names.values()):
+            row = ctk.CTkFrame(self.record_cards_frame, fg_color="transparent")
+            row.grid(row=index, column=0, columnspan=3, padx=8, pady=4, sticky="ew")
+            row.grid_columnconfigure(0, weight=1)
+            ctk.CTkLabel(row, text=student, anchor="w").grid(
+                row=0, column=0, padx=(8, 12), sticky="ew"
             )
+            button = ctk.CTkButton(
+                row,
+                text=self._t("Edit"),
+                width=72,
+                command=lambda name=student: self._select_record_student(name),
+            )
+            button.grid(row=0, column=1, padx=6, pady=4)
 
-        self.record_save_button.configure(state="normal")
+        self._update_record_editor()
         status_label.configure(
             text=self._t(
                 "Loaded {count} record(s) for {date}.",
@@ -1051,11 +1100,122 @@ class AttendanceApp(ctk.CTk):
             )
         )
 
+    def _select_record_student(self, student_name: str) -> None:
+        if student_name != self.record_selected_student and self._record_editor_dirty():
+            if not messagebox.askyesno(
+                self._t("Discard unsaved changes?"),
+                self._t("Attendance or payment changes have not been saved. Select another student?"),
+                parent=self,
+            ):
+                return
+            self.attendance_statuses = self.record_saved_statuses.copy()
+            self.record_payment_statuses = self.record_saved_payment_statuses.copy()
+        self.record_selected_student = student_name
+        self.attendance_status_label.configure(text="")
+        self._update_record_editor()
+
+    def _toggle_record_attendance(self) -> None:
+        student = self.record_selected_student
+        if student is None or student not in self.attendance_statuses:
+            return
+        self.attendance_statuses[student] = (
+            "Absent" if self.attendance_statuses[student] == "Present" else "Present"
+        )
+        self._update_record_editor()
+
+    def _toggle_record_payment(self) -> None:
+        student = self.record_selected_student
+        if student is None:
+            return
+        self.record_payment_statuses[student] = (
+            "Unpaid" if self.record_payment_statuses[student] == "Paid" else "Paid"
+        )
+        self._update_record_editor()
+
+    def _update_record_editor(self) -> None:
+        student = self.record_selected_student
+        if student is None:
+            self.record_editor_label.configure(text=self._t("Select a student to edit."))
+            self.record_attendance_button.configure(text=self._t("Attendance"), state="disabled")
+            self.record_payment_button.configure(text=self._t("Payment"), state="disabled")
+        else:
+            self.record_editor_label.configure(
+                text=self._t(
+                    "Editing {student_name} - {date} / {month}",
+                    student_name=student,
+                    date=self.attendance_date.isoformat(),
+                    month=self.attendance_date.strftime("%Y-%m"),
+                )
+            )
+            if student in self.attendance_statuses:
+                self.record_attendance_button.configure(
+                    text=self._t(
+                        "Attendance: {status}", status=self._t(self.attendance_statuses[student])
+                    ),
+                    state="normal",
+                )
+            else:
+                self.record_attendance_button.configure(
+                    text=self._t("No attendance record for this date."), state="disabled"
+                )
+            self.record_payment_button.configure(
+                text=self._t(
+                    "Payment: {status}", status=self._t(self.record_payment_statuses[student])
+                ),
+                state="normal",
+            )
+        self.record_save_button.configure(
+            state="normal" if student is not None and self._record_editor_dirty() else "disabled"
+        )
+
+    def _save_record_edits(self, status_label: ctk.CTkLabel) -> None:
+        student = self.record_selected_student
+        if student is None or not self._record_editor_dirty():
+            return
+        attendance_changed = (
+            student in self.attendance_statuses
+            and self.attendance_statuses[student] != self.record_saved_statuses[student]
+        )
+        payment_changed = (
+            self.record_payment_statuses[student] != self.record_saved_payment_statuses[student]
+        )
+        attendance_saved = False
+        if attendance_changed:
+            try:
+                self.attendance_repository.mark_attendance(
+                    student, self.attendance_statuses[student], self.attendance_date
+                )
+            except (OSError, csv.Error, ValueError) as error:
+                messagebox.showerror(self._t("Unable to save edits"), str(error), parent=self)
+                status_label.configure(text=self._t("Edits were not saved."))
+                return
+            self.record_saved_statuses[student] = self.attendance_statuses[student]
+            attendance_saved = True
+        if payment_changed:
+            month = self.attendance_date.strftime("%Y-%m")
+            try:
+                self.payment_repository.save_payment_changes(
+                    month, [PaymentRecord(month, student, self.record_payment_statuses[student])]
+                )
+            except (OSError, csv.Error, ValueError) as error:
+                message = (
+                    self._t("Attendance was saved, but payment was not: {error}", error=error)
+                    if attendance_saved
+                    else self._t("Payment was not saved: {error}", error=error)
+                )
+                messagebox.showerror(self._t("Unable to save edits"), message, parent=self)
+                status_label.configure(text=message)
+                self._update_record_editor()
+                return
+            self.record_saved_payment_statuses[student] = self.record_payment_statuses[student]
+        self._update_record_editor()
+        status_label.configure(text=self._t("Saved edits for {student_name}.", student_name=student))
+
     def _add_attendance_card(
         self,
         index: int,
         student_name: str,
-        parent: ctk.CTkScrollableFrame | None = None,
+        parent: ctk.CTkFrame | ctk.CTkScrollableFrame | None = None,
     ) -> None:
         """Create one color-coded, clickable status card.
 
@@ -1100,7 +1260,7 @@ class AttendanceApp(ctk.CTk):
         if self.editing_saved_records:
             self.attendance_status_label.configure(
                 text=self._t(
-                    "Unsaved record changes. Select Save Changes to keep them."
+                    "Unsaved attendance changes. Select Save Attendance to keep them."
                 )
             )
         else:

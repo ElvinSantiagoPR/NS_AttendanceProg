@@ -188,6 +188,20 @@ p {
   font-weight: 600;
 }
 
+.history-students-heading,
+.history-editor {
+  margin-top: 24px;
+}
+
+.history-editor {
+  border-top: 1px solid var(--border);
+  padding-top: 18px;
+}
+
+.history-editor p {
+  margin: 12px 0 6px;
+}
+
 .payment-badge {
   border-radius: 999px;
   padding: 6px 10px;

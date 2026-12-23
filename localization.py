@@ -65,6 +65,30 @@ SPANISH_TRANSLATIONS = {
         "No se pudieron cargar los registros de asistencia: {error}"
     ),
     "Save Changes": "Guardar cambios",
+    "Save Attendance": "Guardar asistencia",
+    "Save Edits": "Guardar cambios",
+    "Select a student to edit.": "Selecciona un estudiante para editar.",
+    "Attendance": "Asistencia",
+    "Payment": "Pago",
+    "Editing {student_name} - {date} / {month}": (
+        "Editando {student_name} - {date} / {month}"
+    ),
+    "Attendance: {status}": "Asistencia: {status}",
+    "Payment: {status}": "Pago: {status}",
+    "No attendance record for this date.": "No hay registro de asistencia para esta fecha.",
+    "Unsaved changes. Select Save Edits to keep them.": (
+        "Hay cambios sin guardar. Selecciona Guardar cambios para conservarlos."
+    ),
+    "Saved edits for {student_name}.": "Se guardaron los cambios de {student_name}.",
+    "Unable to save edits": "No se pudieron guardar los cambios",
+    "Edits were not saved.": "No se guardaron los cambios.",
+    "Attendance was saved, but payment was not: {error}": (
+        "Se guardó la asistencia, pero no el pago: {error}"
+    ),
+    "Payment was not saved: {error}": "No se guardó el pago: {error}",
+    "Attendance or payment changes have not been saved. Select another student?": (
+        "Hay cambios de asistencia o pagos sin guardar. ¿Seleccionar otro estudiante?"
+    ),
     "Load Date": "Cargar fecha",
     "Discard unsaved changes?": "¿Descartar los cambios sin guardar?",
     "Attendance changes have not been saved. Leave this screen?": (
@@ -97,6 +121,9 @@ SPANISH_TRANSLATIONS = {
     "Unsaved record changes. Select Save Changes to keep them.": (
         "Hay cambios sin guardar. Selecciona Guardar cambios para conservarlos."
     ),
+    "Unsaved attendance changes. Select Save Attendance to keep them.": (
+        "Hay cambios de asistencia sin guardar. Selecciona Guardar asistencia para conservarlos."
+    ),
     "Save": "Guardar",
     "Cancel": "Cancelar",
     "Language": "Idioma",
@@ -114,6 +141,7 @@ SPANISH_TRANSLATIONS = {
     "December": "Diciembre",
     "Load Month": "Cargar mes",
     "Payment status": "Estado de pago",
+    "Payments for {month}": "Pagos de {month}",
     "Paid": "Pagado",
     "Unpaid": "No pagado",
     "Save Payments": "Guardar pagos",
@@ -126,6 +154,17 @@ SPANISH_TRANSLATIONS = {
     ),
     "Loaded payment status for {month}.": "Se cargó el estado de pago de {month}.",
     "Saved payment status for {month}.": "Se guardó el estado de pago de {month}.",
+    "Unable to load records": "No se pudieron cargar los registros",
+    "Records could not be loaded.": "No se pudieron cargar los registros.",
+    "Unsaved changes. Save attendance and payments separately.": (
+        "Hay cambios sin guardar. Guarda la asistencia y los pagos por separado."
+    ),
+    "Attendance or payment changes have not been saved. Leave this screen?": (
+        "Hay cambios de asistencia o pagos sin guardar. ¿Quieres salir de esta pantalla?"
+    ),
+    "Attendance or payment changes have not been saved. Load another date?": (
+        "Hay cambios de asistencia o pagos sin guardar. ¿Quieres cargar otra fecha?"
+    ),
     "{month}: {status}": "{month}: {status}",
 }
 

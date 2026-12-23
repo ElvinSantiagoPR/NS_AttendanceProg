@@ -30,8 +30,9 @@ const translations = {
   "Saved payment status for": "Se guardó el estado de pago de",
   "Save Today's Attendance": "Guardar asistencia de hoy",
   "Attendance for selected date": "Asistencia de la fecha seleccionada",
+  "Payments for": "Pagos de",
   "Load Date": "Cargar fecha",
-  "Save Changes": "Guardar cambios",
+  "Save Attendance": "Guardar asistencia",
   Language: "Idioma",
   English: "English",
   Español: "Español",
@@ -43,6 +44,18 @@ const translations = {
     "Hay cambios de asistencia sin guardar. ¿Descartarlos?",
   "Attendance changes have not been saved. Load another date?":
     "Hay cambios de asistencia sin guardar. ¿Cargar otra fecha?",
+  "Attendance or payment changes have not been saved. Discard them?":
+    "Hay cambios de asistencia o pagos sin guardar. ¿Descartarlos?",
+  "Attendance or payment changes have not been saved. Load another date?":
+    "Hay cambios de asistencia o pagos sin guardar. ¿Cargar otra fecha?",
+  "Attendance or payment changes have not been saved. Select another student?":
+    "Hay cambios de asistencia o pagos sin guardar. ¿Seleccionar otro estudiante?",
+  "Select a student to edit.": "Selecciona un estudiante para editar.",
+  "Attendance": "Asistencia",
+  "Payment": "Pago",
+  "No attendance record for this date.": "No hay registro de asistencia para esta fecha.",
+  "Save Edits": "Guardar cambios",
+  "Saved edits for": "Se guardaron los cambios de",
   "Enter a student name before adding the student.":
     "Escribe el nombre del estudiante antes de agregarlo.",
   "Student name cannot be empty.":
@@ -401,9 +414,20 @@ function isDirty(draft) {
   );
 }
 
+function historyPaymentsDirty(draft) {
+  return draft && JSON.stringify(draft.paymentStatuses) !==
+    JSON.stringify(draft.savedPaymentStatuses);
+}
+
 function confirmLeavingDraft() {
-  if (!isDirty(dailyDraft) && !isDirty(historyDraft) && !isDirty(paymentDraft))
+  if (!isDirty(dailyDraft) && !isDirty(historyDraft) &&
+      !historyPaymentsDirty(historyDraft) && !isDirty(paymentDraft))
     return true;
+  if (historyPaymentsDirty(historyDraft)) {
+    return window.confirm(
+      t("Attendance or payment changes have not been saved. Discard them?"),
+    );
+  }
   if (isDirty(paymentDraft)) {
     return window.confirm(
       t("Payment changes have not been saved. Discard them?"),
@@ -449,27 +473,57 @@ function openDailyDraft() {
 }
 
 function openHistoryDraft(date) {
+  const month = date.slice(0, 7);
+  const attendanceRecords = state.records.filter((record) => record.date === date);
+  const paymentRecords = state.payments.filter((record) => record.month === month);
+  const names = new Map();
+  for (const name of [
+    ...state.students,
+    ...attendanceRecords.map((record) => record.studentName),
+    ...paymentRecords.map((record) => record.studentName),
+  ]) {
+    if (!names.has(studentKey(name))) names.set(studentKey(name), name);
+  }
   const statuses = Object.fromEntries(
-    state.records
-      .filter((record) => record.date === date)
-      .map((record) => [record.studentName, record.status]),
+    attendanceRecords.map((record) => [
+      names.get(studentKey(record.studentName)),
+      record.status,
+    ]),
   );
-  historyDraft = { date, statuses, savedStatuses: cloneStatuses(statuses) };
+  const savedPayments = new Map(
+    paymentRecords.map((record) => [studentKey(record.studentName), record.status]),
+  );
+  const paymentStatuses = Object.fromEntries(
+    [...names.values()].map((name) => [name, savedPayments.get(studentKey(name)) || "Unpaid"]),
+  );
+  historyDraft = {
+    date,
+    students: [...names.values()],
+    selectedStudent: null,
+    statuses,
+    savedStatuses: cloneStatuses(statuses),
+    paymentStatuses,
+    savedPaymentStatuses: cloneStatuses(paymentStatuses),
+  };
 }
 
-function openPaymentDraft(month) {
+function paymentStatusesForMonth(month) {
   const savedStatuses = {};
   for (const record of state.payments) {
     if (record.month === month) {
       savedStatuses[studentKey(record.studentName)] = record.status;
     }
   }
-  const statuses = Object.fromEntries(
+  return Object.fromEntries(
     state.students.map((name) => [
       name,
       savedStatuses[studentKey(name)] || "Unpaid",
     ]),
   );
+}
+
+function openPaymentDraft(month) {
+  const statuses = paymentStatusesForMonth(month);
   paymentDraft = { month, statuses, savedStatuses: cloneStatuses(statuses) };
 }
 
@@ -709,7 +763,10 @@ function renderDaily(content) {
 function renderHistory(content) {
   if (!historyDraft) openHistoryDraft(localDateString());
   const draft = historyDraft;
-  const hasRecords = Object.keys(draft.statuses).length > 0;
+  const selected = draft.selectedStudent;
+  const hasAttendance = selected !== null &&
+    Object.prototype.hasOwnProperty.call(draft.statuses, selected);
+  const dirty = isDirty(draft) || historyPaymentsDirty(draft);
   content.innerHTML = `
     <section class="panel">
       <div class="date-row">
@@ -719,23 +776,70 @@ function renderHistory(content) {
         </div>
         <button id="load-history" class="secondary">${t("Load Date")}</button>
       </div>
-      <h2>${t("Attendance for selected date")}</h2>
-      ${
-        hasRecords
-          ? statusCards(draft.statuses)
-          : `<p class="empty">${t("No attendance records found for this date.")}</p>`
-      }
+      <h2 class="history-students-heading">${t("Students")}</h2>
+      <div class="students-list">
+        ${draft.students.length
+          ? draft.students.map((name) => `
+            <div class="student-row">
+              <span class="student-name">${escapeHtml(name)}</span>
+              <button class="secondary small" data-edit-history="${escapeHtml(name)}"
+                aria-label="${t("Edit")} ${escapeHtml(name)}"
+                aria-pressed="${name === selected}">${t("Edit")}</button>
+            </div>`).join("")
+          : `<p class="empty">${t("No students added yet.")}</p>`}
+      </div>
+      ${selected === null ? `<p class="intro">${t("Select a student to edit.")}</p>` : `
+        <div class="history-editor">
+          <h2>${t("Edit")}: ${escapeHtml(selected)}</h2>
+          <p>${t("Attendance date")}: ${draft.date}</p>
+          ${hasAttendance ? `
+            <button id="edit-history-attendance" class="secondary"
+              aria-pressed="${draft.statuses[selected] === "Present"}">
+              ${t("Attendance")}: ${t(draft.statuses[selected])}
+            </button>` : `<p>${t("No attendance record for this date.")}</p>`}
+          <p>${t("Payment month")}: ${draft.date.slice(0, 7)}</p>
+          <button id="edit-history-payment" class="secondary"
+            aria-pressed="${draft.paymentStatuses[selected] === "Paid"}">
+            ${t("Payment")}: ${t(draft.paymentStatuses[selected])}
+          </button>
+        </div>`}
       <div class="button-row">
-        <button id="save-history" ${hasRecords ? "" : "disabled"}>${t("Save Changes")}</button>
+        <button id="save-history" ${selected !== null && dirty ? "" : "disabled"}>${t("Save Edits")}</button>
         <button class="subtle" data-screen="menu">${t("Back to main menu")}</button>
       </div>
     </section>`;
-  bindStatusCards(content, draft.statuses, render);
+  content.querySelectorAll("[data-edit-history]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const name = button.dataset.editHistory;
+      if (name !== selected && dirty && !window.confirm(
+        t("Attendance or payment changes have not been saved. Select another student?"),
+      )) return;
+      if (name !== selected) {
+        draft.statuses = cloneStatuses(draft.savedStatuses);
+        draft.paymentStatuses = cloneStatuses(draft.savedPaymentStatuses);
+      }
+      draft.selectedStudent = name;
+      render();
+    });
+  });
+  if (selected !== null) {
+    if (hasAttendance) {
+      content.querySelector("#edit-history-attendance").addEventListener("click", () => {
+        draft.statuses[selected] = draft.statuses[selected] === "Present" ? "Absent" : "Present";
+        render();
+      });
+    }
+    content.querySelector("#edit-history-payment").addEventListener("click", () => {
+      draft.paymentStatuses[selected] =
+        draft.paymentStatuses[selected] === "Paid" ? "Unpaid" : "Paid";
+      render();
+    });
+  }
   content.querySelector("#load-history").addEventListener("click", () => {
     if (
-      isDirty(draft) &&
+      (isDirty(draft) || historyPaymentsDirty(draft)) &&
       !window.confirm(
-        t("Attendance changes have not been saved. Load another date?"),
+        t("Attendance or payment changes have not been saved. Load another date?"),
       )
     ) {
       return;
@@ -750,24 +854,41 @@ function renderHistory(content) {
     render();
   });
   content.querySelector("#save-history").addEventListener("click", () => {
-    if (!Object.keys(draft.statuses).length) return;
+    if (selected === null || !dirty) return;
+    const attendanceChanged = hasAttendance &&
+      draft.statuses[selected] !== draft.savedStatuses[selected];
+    const paymentChanged = draft.paymentStatuses[selected] !== draft.savedPaymentStatuses[selected];
     const next = {
       ...state,
-      records: mergeDay(state.records, draft.date, draft.statuses),
+      records: attendanceChanged
+        ? mergeDay(state.records, draft.date, { [selected]: draft.statuses[selected] })
+        : state.records,
+      payments: paymentChanged
+        ? mergePaymentChanges(state.payments, draft.date.slice(0, 7), {
+          [selected]: draft.paymentStatuses[selected],
+        })
+        : state.payments,
     };
-    if (
-      commit(
-        next,
-        `${t("Saved attendance for")} ${Object.keys(draft.statuses).length} ${t("student(s) on")} ${draft.date}.`,
-      )
-    ) {
+    if (commit(next, `${t("Saved edits for")} ${selected}.`)) {
       historyDraft = {
         ...draft,
         savedStatuses: cloneStatuses(draft.statuses),
+        savedPaymentStatuses: cloneStatuses(draft.paymentStatuses),
       };
       render();
     }
   });
+}
+
+export function mergePaymentChanges(records, month, statuses) {
+  const changedNames = new Set(Object.keys(statuses).map(studentKey));
+  const next = records.filter(
+    (record) => record.month !== month || !changedNames.has(studentKey(record.studentName)),
+  );
+  for (const [studentName, status] of Object.entries(statuses)) {
+    next.push({ month, studentName, status });
+  }
+  return next;
 }
 
 function mergePayments(records, month, statuses) {

@@ -39,12 +39,14 @@ Click a card to toggle its status, then choose **Save Today's Attendance** to
 save the complete roster for that date. Saving updates that day's records and
 leaves records for other dates unchanged.
 
-Choose **View/Edit Records** from the menu and select a month, day, and year
-from the dropdowns. The year list includes the current year and any year with
-saved attendance; the day list adjusts to the selected month and year,
-including leap years. Click a student's card to toggle their saved status,
-then choose **Save Changes**. Unsaved edits are confirmed before changing
-dates or leaving the screen.
+Choose **View/Edit Records**, select a date, and load it. The desktop year list
+includes the current year and years with saved attendance or payments. Select
+**Edit** beside a student, change their attendance and/or payment status for
+that month, and choose **Save Edits**. If the student has no attendance record
+for that date, only their payment can be edited. Unsaved edits require
+confirmation before selecting another student, changing dates, or leaving.
+On Windows, attendance and payments are stored in separate files; if either
+write fails, the app reports what was saved and retains any unsaved change.
 
 Use the language selector in the top-right corner of any screen to switch
 between English and Spanish. The app switches immediately, preserves current

@@ -272,6 +272,17 @@ class PaymentRepository:
         remaining.extend(validated)
         self._save_records(remaining)
 
+    def save_payment_changes(self, month: str, records: list[PaymentRecord]) -> None:
+        """Update selected students without removing other monthly records."""
+        changed_names = {record.student_name.strip().casefold() for record in records}
+        unchanged = [
+            record
+            for record in self.load_records()
+            if record.month == month
+            and record.student_name.casefold() not in changed_names
+        ]
+        self.save_month(month, unchanged + records)
+
     def rename_student_history(self, old_name: str, new_name: str) -> None:
         normalized_old_name = old_name.strip()
         normalized_new_name = new_name.strip()
