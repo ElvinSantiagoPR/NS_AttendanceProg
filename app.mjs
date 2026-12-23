@@ -65,10 +65,10 @@ const translations = {
   "Important:": "Importante:",
   "The browser copy is not a backup. Download the ZIP and keep it in Files under On My iPad. Make sure iCloud Backup is enabled.":
     "La copia del navegador no es un respaldo. Descarga el archivo ZIP y guárdalo en Archivos, dentro de En mi iPad. Asegúrate de que el respaldo de iCloud esté activado.",
-  "The ZIP contains students.csv, attendance.csv, payments.csv, and language.csv. You can also import previously exported CSV files together.":
-    "El ZIP contiene students.csv, attendance.csv, payments.csv y language.csv. También puedes importar juntos los archivos CSV exportados anteriormente.",
-  "Importing a ZIP keeps the current language. To restore the saved language, import language.csv separately.":
-    "Al importar un ZIP se conserva el idioma actual. Para restaurar el idioma guardado, importa language.csv por separado.",
+  "The ZIP contains students.csv, attendance.csv, and payments.csv. You can also import previously exported CSV files together.":
+    "El ZIP contiene students.csv, attendance.csv y payments.csv. También puedes importar juntos los archivos CSV exportados anteriormente.",
+  "Importing a ZIP keeps the current language.":
+    "Al importar un ZIP se conserva el idioma actual.",
   "Importing replaces the corresponding data in this app. No data is sent to a server.":
     "La importación reemplaza los datos correspondientes en esta app. No se envían datos a ningún servidor.",
   "Import will replace data for these files:":
@@ -784,7 +784,7 @@ function renderPayments(content) {
   if (!paymentDraft) openPaymentDraft(localMonthString());
   content.innerHTML = `
     <section class="panel">
-      <div class="date-row">
+      <div class="date-row payment-date-row">
         <label class="date-control">
           <span>${t("Payment month")}</span>
           <input id="payment-month" type="month" value="${escapeHtml(paymentDraft.month)}">
@@ -884,7 +884,6 @@ const csvDefinitions = [
   },
   {
     filename: "language.csv",
-    serialize: (data) => encodeCsv([["Language"], [data.language]]),
     parse: (text) => {
       const rows = parseCsv(text);
       if (
@@ -904,9 +903,13 @@ const csvDefinitions = [
   },
 ];
 
+const backupDefinitions = csvDefinitions.filter(
+  (definition) => definition.filename !== "language.csv",
+);
+
 export async function createBackupZip(Zip, data) {
   const zip = new Zip();
-  for (const definition of csvDefinitions) {
+  for (const definition of backupDefinitions) {
     zip.file(definition.filename, definition.serialize(data));
   }
   return zip.generateAsync({ type: "blob", compression: "DEFLATE" });
@@ -923,7 +926,9 @@ export async function parseBackupFiles(Zip, files) {
     });
     const entries = Object.values(zip.files).filter((entry) => !entry.dir);
     if (
-      entries.length !== csvDefinitions.length ||
+      backupDefinitions.some(
+        (definition) => !entries.some((entry) => entry.name === definition.filename),
+      ) ||
       entries.some(
         (entry) =>
           !csvDefinitions.some(
@@ -934,7 +939,7 @@ export async function parseBackupFiles(Zip, files) {
       )
     ) {
       throw new Error(
-        "The ZIP must contain exactly students.csv, attendance.csv, payments.csv, and language.csv at its root.",
+        "The ZIP must contain students.csv, attendance.csv, and payments.csv at its root, with only an optional language.csv.",
       );
     }
     contents = await Promise.all(
@@ -970,8 +975,8 @@ function renderFiles(content) {
         <strong>${t("Important:")}</strong>
         ${t("The browser copy is not a backup. Download the ZIP and keep it in Files under On My iPad. Make sure iCloud Backup is enabled.")}
       </div>
-      <p>${t("The ZIP contains students.csv, attendance.csv, payments.csv, and language.csv. You can also import previously exported CSV files together.")}</p>
-      <p>${t("Importing a ZIP keeps the current language. To restore the saved language, import language.csv separately.")}</p>
+      <p>${t("The ZIP contains students.csv, attendance.csv, and payments.csv. You can also import previously exported CSV files together.")}</p>
+      <p>${t("Importing a ZIP keeps the current language.")}</p>
       <p class="intro">${t("Importing replaces the corresponding data in this app. No data is sent to a server.")}</p>
       <div class="file-actions">
         <button id="download-backup">${t("Download all CSV files (ZIP)")}</button>

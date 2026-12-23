@@ -259,8 +259,8 @@ p {
   column-gap: 20px;
 }
 
-.date-row + .attendance-list {
-  margin-top: 16px;
+.payment-date-row {
+  padding-bottom: 32px;
 }
 
 .date-control {

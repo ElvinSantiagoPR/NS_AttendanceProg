@@ -1,8 +1,8 @@
-const CACHE_NAME = "ns-attendance-shell-v2";
+const CACHE_NAME = "ns-attendance-shell-v3";
 const SHELL_FILES = [
   "./",
   "./index.html",
-  "./styles.css",
+  "./styles.css?v=3",
   "./app.mjs",
   "./vendor/jszip.min.js",
   "./manifest.webmanifest",

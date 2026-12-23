@@ -14,13 +14,12 @@ const data = {
   language: "es",
 };
 
-test("ZIP restores student data without changing the current language", async () => {
+test("ZIP excludes language and restores data without changing the current language", async () => {
   const blob = await createBackupZip(JSZip, data);
   const zip = await JSZip.loadAsync(await blob.arrayBuffer());
   assert.deepEqual(Object.keys(zip.files).sort(), [
-    "attendance.csv", "language.csv", "payments.csv", "students.csv",
+    "attendance.csv", "payments.csv", "students.csv",
   ]);
-  assert.equal(await zip.file("language.csv").async("string"), "Language\r\nes\r\n");
   const files = [new File([blob], "backup.zip")];
   const parsed = await parseBackupFiles(JSZip, files);
   const restored = parsed.reduce(
@@ -33,6 +32,18 @@ test("ZIP restores student data without changing the current language", async ()
   const spanishRestore = (await parseBackupFiles(JSZip, [new File([englishBackup], "backup.zip")]))
     .reduce((result, item) => item.definition.replace(result, item.value), { language: "es" });
   assert.deepEqual(spanishRestore, data);
+});
+
+test("imports old ZIP backups containing language without changing the current language", async () => {
+  const zip = await JSZip.loadAsync(await (await createBackupZip(JSZip, data)).arrayBuffer());
+  zip.file("language.csv", "Language\r\nes\r\n");
+  const legacyZip = new File([await zip.generateAsync({ type: "uint8array" })], "backup.zip");
+  const parsed = await parseBackupFiles(JSZip, [legacyZip]);
+  const restored = parsed.reduce(
+    (result, item) => item.definition.replace(result, item.value),
+    { language: "en" },
+  );
+  assert.deepEqual(restored, { ...data, language: "en" });
 });
 
 test("imports old CSV files together or individually", async () => {
@@ -54,7 +65,7 @@ test("rejects incomplete or invalid backups before any import", async () => {
   const incomplete = await zip.generateAsync({ type: "uint8array" });
   await assert.rejects(
     parseBackupFiles(JSZip, [new File([incomplete], "backup.zip")]),
-    /must contain exactly/,
+    /must contain students.csv/,
   );
   zip.file("attendance.csv", "Date,StudentName,Status\r\n");
   zip.file("payments.csv", "Month,StudentName,Status\r\n");

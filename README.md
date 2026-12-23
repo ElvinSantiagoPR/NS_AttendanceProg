@@ -48,7 +48,8 @@ dates or leaving the screen.
 
 Use the language selector in the top-right corner of any screen to switch
 between English and Spanish. The app switches immediately, preserves current
-form/attendance edits, and remembers the selection in `language.csv`.
+form/attendance edits, and remembers the selection in `language.csv` on Windows
+or browser storage on the iPad.
 
 ## Use on an iPad
 
@@ -69,7 +70,7 @@ repository, but the CSV data remains on the iPad.
 2. In iPad **Settings > Apps > Safari > Downloads**, choose **On My iPad**.
 3. In the app, use **CSV Files & Backup** next to the language selector, then
    choose **Download all CSV files (ZIP)**. The ZIP contains `students.csv`,
-   `attendance.csv`, `payments.csv`, and `language.csv` and will be in
+   `attendance.csv`, and `payments.csv` and will be in
    **Files > On My iPad > Downloads**. Keep it there and make sure **iCloud Backup** is
    enabled for the iPad and has available storage. iCloud Backup includes
    on-device data that is not already synced; check that Safari/Files data is
@@ -78,8 +79,8 @@ repository, but the CSV data remains on the iPad.
    select the ZIP. Existing individual CSV backups can also be selected together
    (or individually). Importing replaces the corresponding data in the browser
    app after confirmation; if any selected file is invalid, none are imported.
-   ZIP imports keep the app's current language. To restore the language saved in
-   the ZIP, extract and import `language.csv` separately.
+   ZIP imports keep the app's current language. Older ZIP backups containing
+   `language.csv` can still be imported.
    To use the CSV files in the Windows app, extract them from the ZIP first.
 
 There is no automatic cloud sync: downloading the ZIP to **On My iPad** is a
