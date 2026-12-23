@@ -67,6 +67,8 @@ const translations = {
     "La copia del navegador no es un respaldo. Descarga el archivo ZIP y guárdalo en Archivos, dentro de En mi iPad. Asegúrate de que el respaldo de iCloud esté activado.",
   "The ZIP contains students.csv, attendance.csv, payments.csv, and language.csv. You can also import previously exported CSV files together.":
     "El ZIP contiene students.csv, attendance.csv, payments.csv y language.csv. También puedes importar juntos los archivos CSV exportados anteriormente.",
+  "Importing a ZIP keeps the current language. To restore the saved language, import language.csv separately.":
+    "Al importar un ZIP se conserva el idioma actual. Para restaurar el idioma guardado, importa language.csv por separado.",
   "Importing replaces the corresponding data in this app. No data is sent to a server.":
     "La importación reemplaza los datos correspondientes en esta app. No se envían datos a ningún servidor.",
   "Import will replace data for these files:":
@@ -913,8 +915,9 @@ export async function createBackupZip(Zip, data) {
 export async function parseBackupFiles(Zip, files) {
   if (!files.length) throw new Error("No backup files were selected.");
 
+  const isZip = files.length === 1 && files[0].name.toLowerCase().endsWith(".zip");
   let contents;
-  if (files.length === 1 && files[0].name.toLowerCase().endsWith(".zip")) {
+  if (isZip) {
     const zip = await Zip.loadAsync(await files[0].arrayBuffer(), {
       checkCRC32: true,
     });
@@ -950,13 +953,14 @@ export async function parseBackupFiles(Zip, files) {
   }
 
   const seen = new Set();
-  return contents.map(({ name, text }) => {
+  const parsed = contents.map(({ name, text }) => {
     const definition = csvDefinitions.find((item) => item.filename === name);
     if (!definition) throw new Error(`Unexpected backup file: ${name}.`);
     if (seen.has(name)) throw new Error(`Duplicate backup file: ${name}.`);
     seen.add(name);
     return { name, definition, value: definition.parse(text) };
   });
+  return isZip ? parsed.filter((item) => item.name !== "language.csv") : parsed;
 }
 
 function renderFiles(content) {
@@ -967,6 +971,7 @@ function renderFiles(content) {
         ${t("The browser copy is not a backup. Download the ZIP and keep it in Files under On My iPad. Make sure iCloud Backup is enabled.")}
       </div>
       <p>${t("The ZIP contains students.csv, attendance.csv, payments.csv, and language.csv. You can also import previously exported CSV files together.")}</p>
+      <p>${t("Importing a ZIP keeps the current language. To restore the saved language, import language.csv separately.")}</p>
       <p class="intro">${t("Importing replaces the corresponding data in this app. No data is sent to a server.")}</p>
       <div class="file-actions">
         <button id="download-backup">${t("Download all CSV files (ZIP)")}</button>

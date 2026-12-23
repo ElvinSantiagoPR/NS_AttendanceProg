@@ -259,6 +259,10 @@ p {
   column-gap: 20px;
 }
 
+.date-row + .attendance-list {
+  margin-top: 16px;
+}
+
 .date-control {
   display: grid;
   gap: 6px;

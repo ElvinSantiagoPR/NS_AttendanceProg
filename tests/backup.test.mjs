@@ -14,19 +14,25 @@ const data = {
   language: "es",
 };
 
-test("ZIP backup contains four CSV files and restores their values", async () => {
+test("ZIP restores student data without changing the current language", async () => {
   const blob = await createBackupZip(JSZip, data);
   const zip = await JSZip.loadAsync(await blob.arrayBuffer());
   assert.deepEqual(Object.keys(zip.files).sort(), [
     "attendance.csv", "language.csv", "payments.csv", "students.csv",
   ]);
+  assert.equal(await zip.file("language.csv").async("string"), "Language\r\nes\r\n");
   const files = [new File([blob], "backup.zip")];
   const parsed = await parseBackupFiles(JSZip, files);
   const restored = parsed.reduce(
     (result, item) => item.definition.replace(result, item.value),
-    {},
+    { language: "en" },
   );
-  assert.deepEqual(restored, data);
+  assert.deepEqual(restored, { ...data, language: "en" });
+
+  const englishBackup = await createBackupZip(JSZip, { ...data, language: "en" });
+  const spanishRestore = (await parseBackupFiles(JSZip, [new File([englishBackup], "backup.zip")]))
+    .reduce((result, item) => item.definition.replace(result, item.value), { language: "es" });
+  assert.deepEqual(spanishRestore, data);
 });
 
 test("imports old CSV files together or individually", async () => {
@@ -39,6 +45,7 @@ test("imports old CSV files together or individually", async () => {
   assert.deepEqual(parsed[0].value, ["Ana"]);
   assert.equal(parsed[1].value, "es");
   assert.equal((await parseBackupFiles(JSZip, [files[0]])).length, 1);
+  assert.equal(parsed[1].definition.replace({ language: "en" }, parsed[1].value).language, "es");
 });
 
 test("rejects incomplete or invalid backups before any import", async () => {
@@ -48,6 +55,15 @@ test("rejects incomplete or invalid backups before any import", async () => {
   await assert.rejects(
     parseBackupFiles(JSZip, [new File([incomplete], "backup.zip")]),
     /must contain exactly/,
+  );
+  zip.file("attendance.csv", "Date,StudentName,Status\r\n");
+  zip.file("payments.csv", "Month,StudentName,Status\r\n");
+  zip.file("language.csv", "Language\r\ninvalid\r\n");
+  await assert.rejects(
+    parseBackupFiles(JSZip, [
+      new File([await zip.generateAsync({ type: "uint8array" })], "backup.zip"),
+    ]),
+    /language CSV/,
   );
   await assert.rejects(
     parseBackupFiles(JSZip, [

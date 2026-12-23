@@ -78,6 +78,8 @@ repository, but the CSV data remains on the iPad.
    select the ZIP. Existing individual CSV backups can also be selected together
    (or individually). Importing replaces the corresponding data in the browser
    app after confirmation; if any selected file is invalid, none are imported.
+   ZIP imports keep the app's current language. To restore the language saved in
+   the ZIP, extract and import `language.csv` separately.
    To use the CSV files in the Windows app, extract them from the ZIP first.
 
 There is no automatic cloud sync: downloading the ZIP to **On My iPad** is a
