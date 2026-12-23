@@ -67,16 +67,20 @@ repository, but the CSV data remains on the iPad.
 1. On the iPad, open the published HTTPS address in Safari, tap **Share**, then
    **Add to Home Screen**. Launch it from the new Home Screen icon.
 2. In iPad **Settings > Apps > Safari > Downloads**, choose **On My iPad**.
-3. In the app, open **CSV Files & Backup** and download `students.csv`,
-   `attendance.csv`, and `language.csv`. They will be in **Files > On My iPad >
-   Downloads**. Keep these files there and make sure **iCloud Backup** is
+3. In the app, use **CSV Files & Backup** next to the language selector, then
+   choose **Download all CSV files (ZIP)**. The ZIP contains `students.csv`,
+   `attendance.csv`, `payments.csv`, and `language.csv` and will be in
+   **Files > On My iPad > Downloads**. Keep it there and make sure **iCloud Backup** is
    enabled for the iPad and has available storage. iCloud Backup includes
    on-device data that is not already synced; check that Safari/Files data is
    included in the device's backup settings.
-4. To restore or move data into the app, use **Import / replace CSV** for each
-   file. Importing replaces that file's data in the browser app.
+4. To restore or move data into the app, choose **Import ZIP or CSV files** and
+   select the ZIP. Existing individual CSV backups can also be selected together
+   (or individually). Importing replaces the corresponding data in the browser
+   app after confirmation; if any selected file is invalid, none are imported.
+   To use the CSV files in the Windows app, extract them from the ZIP first.
 
-There is no automatic cloud sync: downloading the CSVs to **On My iPad** is a
+There is no automatic cloud sync: downloading the ZIP to **On My iPad** is a
 manual backup step. The browser app keeps the attendance and roster CSV schemas
 compatible with the Windows app. The Windows app itself cannot run as a native
 iPad app; building an installable iOS package requires Apple's iOS build tools
@@ -113,3 +117,13 @@ Run the repository tests with:
 ```powershell
 python -m unittest discover -s tests -v
 ```
+
+Browser backup tests require Node.js and the packages in `package-lock.json`:
+
+```powershell
+npm ci
+npm test
+```
+
+The browser uses the vendored JSZip distribution in `vendor\` so backups also
+work offline; its license is included in that directory.

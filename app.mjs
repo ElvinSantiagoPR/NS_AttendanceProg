@@ -36,8 +36,8 @@ const translations = {
   "Español": "Español",
   "Save": "Guardar",
   "Cancel": "Cancelar",
-  "Import / replace CSV": "Importar / reemplazar CSV",
-  "Download CSV": "Descargar CSV",
+  "Download all CSV files (ZIP)": "Descargar todos los archivos CSV (ZIP)",
+  "Import ZIP or CSV files": "Importar archivo ZIP o archivos CSV",
   "Attendance changes have not been saved. Discard them?": "Hay cambios de asistencia sin guardar. ¿Descartarlos?",
   "Attendance changes have not been saved. Load another date?": "Hay cambios de asistencia sin guardar. ¿Cargar otra fecha?",
   "Enter a student name before adding the student.": "Escribe el nombre del estudiante antes de agregarlo.",
@@ -54,23 +54,16 @@ const translations = {
   "Saved attendance for": "Se guardó la asistencia de",
   "student(s) on": "estudiante(s) el",
   "Choose a valid date.": "Selecciona una fecha válida.",
-  "Student roster": "Lista de estudiantes",
-  "Attendance records": "Registros de asistencia",
-  "Monthly payment records": "Registros de pagos mensuales",
-  "Language preference": "Preferencia de idioma",
-  "CSV header: StudentName. Importing replaces the roster.": "Encabezado CSV: StudentName. La importación reemplaza la lista.",
-  "CSV header: Date,StudentName,Status. Importing replaces all records.": "Encabezado CSV: Date,StudentName,Status. La importación reemplaza todos los registros.",
-  "CSV header: Month,StudentName,Status.": "Encabezado CSV: Month,StudentName,Status.",
-  "CSV header: Language, with one value: en or es.": "Encabezado CSV: Language, con un valor: en o es.",
   "Important:": "Importante:",
-  "The app's browser copy is not a CSV backup. Download each CSV, then keep it in Files under On My iPad. Make sure iCloud Backup is enabled for this iPad.": "La copia del navegador no es un respaldo CSV. Descarga cada CSV y guárdalo en Archivos, dentro de En mi iPad. Asegúrate de que el respaldo de iCloud esté activado.",
-  "Importing a CSV replaces that file's data in the app. Export regularly; no attendance data is sent to a server.": "Importar un CSV reemplaza esos datos en la app. Exporta con frecuencia; los datos de asistencia no se envían a ningún servidor.",
-  "Importing": "Importar",
-  "will replace": "reemplazará",
+  "The browser copy is not a backup. Download the ZIP and keep it in Files under On My iPad. Make sure iCloud Backup is enabled.": "La copia del navegador no es un respaldo. Descarga el archivo ZIP y guárdalo en Archivos, dentro de En mi iPad. Asegúrate de que el respaldo de iCloud esté activado.",
+  "The ZIP contains students.csv, attendance.csv, payments.csv, and language.csv. You can also import previously exported CSV files together.": "El ZIP contiene students.csv, attendance.csv, payments.csv y language.csv. También puedes importar juntos los archivos CSV exportados anteriormente.",
+  "Importing replaces the corresponding data in this app. No data is sent to a server.": "La importación reemplaza los datos correspondientes en esta app. No se envían datos a ningún servidor.",
+  "Import will replace data for these files:": "La importación reemplazará los datos de estos archivos:",
   "Continue?": "¿Continuar?",
-  "was imported successfully.": "se importó correctamente.",
-  "Could not import": "No se pudo importar",
-  "download started. Save it in On My iPad.": "se está descargando. Guárdalo en En mi iPad.",
+  "Backup imported successfully.": "El respaldo se importó correctamente.",
+  "Could not import backup:": "No se pudo importar el respaldo:",
+  "Could not create backup:": "No se pudo crear el respaldo:",
+  "Backup download started. Save it in On My iPad.": "Se inició la descarga del respaldo. Guárdalo en En mi iPad.",
   "CSV files stay on this device unless you choose to export them. Keep exported files in On My iPad and include them in iCloud Backup.": "Los datos de asistencia permanecen en este navegador. Exporta los CSV y guárdalos en En mi iPad para incluirlos en el respaldo de iCloud.",
 };
 
@@ -482,7 +475,6 @@ function renderMenu(content) {
         <button data-screen="daily">${t("Take Attendance")}</button>
         <button class="secondary" data-screen="history">${t("View/Edit Records")}</button>
         <button class="secondary" data-screen="payments">${t("Monthly Payments")}</button>
-        <button class="secondary" data-screen="files">${t("CSV Files & Backup")}</button>
       </nav>
     </section>`;
 }
@@ -732,44 +724,32 @@ function renderPayments(content) {
 
 const csvDefinitions = [
   {
-    key: "students",
     filename: "students.csv",
-    title: "Student roster",
-    description: "CSV header: StudentName. Importing replaces the roster.",
-    serialize: () => encodeCsv([["StudentName"], ...state.students.map((name) => [name])]),
+    serialize: (data) => encodeCsv([["StudentName"], ...data.students.map((name) => [name])]),
     parse: parseStudentsCsv,
     replace: (next, value) => ({ ...next, students: value }),
   },
   {
-    key: "attendance",
     filename: "attendance.csv",
-    title: "Attendance records",
-    description: "CSV header: Date,StudentName,Status. Importing replaces all records.",
-    serialize: () => encodeCsv([
+    serialize: (data) => encodeCsv([
       ["Date", "StudentName", "Status"],
-      ...state.records.map((record) => [record.date, record.studentName, record.status]),
+      ...data.records.map((record) => [record.date, record.studentName, record.status]),
     ]),
     parse: parseAttendanceCsv,
     replace: (next, value) => ({ ...next, records: value }),
   },
   {
-    key: "payments",
     filename: "payments.csv",
-    title: "Monthly payment records",
-    description: "CSV header: Month,StudentName,Status.",
-    serialize: () => encodeCsv([
+    serialize: (data) => encodeCsv([
       ["Month", "StudentName", "Status"],
-      ...state.payments.map((record) => [record.month, record.studentName, record.status]),
+      ...data.payments.map((record) => [record.month, record.studentName, record.status]),
     ]),
     parse: parsePaymentsCsv,
     replace: (next, value) => ({ ...next, payments: value }),
   },
   {
-    key: "language",
     filename: "language.csv",
-    title: "Language preference",
-    description: "CSV header: Language, with one value: en or es.",
-    serialize: () => encodeCsv([["Language"], [state.language]]),
+    serialize: (data) => encodeCsv([["Language"], [data.language]]),
     parse: (text) => {
       const rows = parseCsv(text);
       if (
@@ -787,20 +767,48 @@ const csvDefinitions = [
   },
 ];
 
-function downloadCsv(definition) {
-  const blob = new Blob([definition.serialize()], {
-    type: "text/csv;charset=utf-8",
+export async function createBackupZip(Zip, data) {
+  const zip = new Zip();
+  for (const definition of csvDefinitions) {
+    zip.file(definition.filename, definition.serialize(data));
+  }
+  return zip.generateAsync({ type: "blob", compression: "DEFLATE" });
+}
+
+export async function parseBackupFiles(Zip, files) {
+  if (!files.length) throw new Error("No backup files were selected.");
+
+  let contents;
+  if (files.length === 1 && files[0].name.toLowerCase().endsWith(".zip")) {
+    const zip = await Zip.loadAsync(await files[0].arrayBuffer(), { checkCRC32: true });
+    const entries = Object.values(zip.files).filter((entry) => !entry.dir);
+    if (
+      entries.length !== csvDefinitions.length
+      || entries.some((entry) => !csvDefinitions.some(
+        (definition) => definition.filename === entry.name && entry.unsafeOriginalName === entry.name,
+      ))
+    ) {
+      throw new Error("The ZIP must contain exactly students.csv, attendance.csv, payments.csv, and language.csv at its root.");
+    }
+    contents = await Promise.all(entries.map(async (entry) => ({
+      name: entry.name,
+      text: await entry.async("string"),
+    })));
+  } else {
+    contents = await Promise.all(files.map(async (file) => ({
+      name: file.name,
+      text: await file.text(),
+    })));
+  }
+
+  const seen = new Set();
+  return contents.map(({ name, text }) => {
+    const definition = csvDefinitions.find((item) => item.filename === name);
+    if (!definition) throw new Error(`Unexpected backup file: ${name}.`);
+    if (seen.has(name)) throw new Error(`Duplicate backup file: ${name}.`);
+    seen.add(name);
+    return { name, definition, value: definition.parse(text) };
   });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = definition.filename;
-  link.hidden = true;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-  setNotice(`${definition.filename} ${t("download started. Save it in On My iPad.")}`);
 }
 
 function renderFiles(content) {
@@ -808,54 +816,68 @@ function renderFiles(content) {
     <section class="panel">
       <div class="backup-callout">
         <strong>${t("Important:")}</strong>
-        ${t("The app's browser copy is not a CSV backup. Download each CSV, then keep it in Files under On My iPad. Make sure iCloud Backup is enabled for this iPad.")}
+        ${t("The browser copy is not a backup. Download the ZIP and keep it in Files under On My iPad. Make sure iCloud Backup is enabled.")}
       </div>
-      <p class="intro">${t("Importing a CSV replaces that file's data in the app. Export regularly; no attendance data is sent to a server.")}</p>
-      ${csvDefinitions.map((definition) => `
-        <article class="panel file-card">
-          <h2>${t(definition.title)}</h2>
-          <p>${t(definition.description)}</p>
-          <div class="file-actions">
-            <button data-download="${definition.key}">${t("Download CSV")}</button>
-            <label class="import-label">
-              ${t("Import / replace CSV")}
-              <input type="file" accept=".csv,text/csv" data-import="${definition.key}">
-            </label>
-          </div>
-        </article>`).join("")}
+      <p>${t("The ZIP contains students.csv, attendance.csv, payments.csv, and language.csv. You can also import previously exported CSV files together.")}</p>
+      <p class="intro">${t("Importing replaces the corresponding data in this app. No data is sent to a server.")}</p>
+      <div class="file-actions">
+        <button id="download-backup">${t("Download all CSV files (ZIP)")}</button>
+        <label class="import-label">
+          ${t("Import ZIP or CSV files")}
+          <input type="file" accept=".zip,application/zip,.csv,text/csv" multiple>
+        </label>
+      </div>
       <button class="subtle" data-screen="menu">${t("Back to main menu")}</button>
     </section>`;
 
-  content.querySelectorAll("[data-download]").forEach((button) => {
-    button.addEventListener("click", () => {
-      const definition = csvDefinitions.find((item) => item.key === button.dataset.download);
-      downloadCsv(definition);
-    });
+  content.querySelector("#download-backup").addEventListener("click", async () => {
+    try {
+      if (initialStorageError) throw new Error(initialStorageError);
+      if (!globalThis.JSZip) throw new Error("ZIP library could not be loaded.");
+      const blob = await createBackupZip(globalThis.JSZip, state);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `ns-attendance-backup-${localDateString()}.zip`;
+      link.hidden = true;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setNotice(t("Backup download started. Save it in On My iPad."));
+    } catch (error) {
+      setNotice(`${t("Could not create backup:")} ${error.message}`, true);
+    }
   });
-  content.querySelectorAll("[data-import]").forEach((input) => {
-    input.addEventListener("change", async () => {
-      const file = input.files && input.files[0];
-      if (!file) return;
-      const definition = csvDefinitions.find((item) => item.key === input.dataset.import);
-      if (!window.confirm(`${t("Importing")} ${file.name} ${t("will replace")} ${t(definition.title)}. ${t("Continue?")}`)) {
-        input.value = "";
+
+  const input = content.querySelector('input[type="file"]');
+  input.addEventListener("change", async () => {
+    const files = Array.from(input.files || []);
+    if (!files.length) return;
+    try {
+      if (!globalThis.JSZip && files.some((file) => file.name.toLowerCase().endsWith(".zip"))) {
+        throw new Error("ZIP library could not be loaded.");
+      }
+      const parsed = await parseBackupFiles(globalThis.JSZip, files);
+      if (!window.confirm(`${t("Import will replace data for these files:")}\n${parsed.map((item) => item.name).join(", ")}\n${t("Continue?")}`)) {
         return;
       }
-      try {
-        const parsed = definition.parse(await file.text());
-        const next = definition.replace(state, parsed);
-        if (commit(next, `${file.name} ${t("was imported successfully.")}`)) {
-          dailyDraft = null;
-          historyDraft = null;
-          screen = "files";
-          render();
-        }
-      } catch (error) {
-        setNotice(`${t("Could not import")} ${file.name}: ${error.message}`, true);
-      } finally {
-        input.value = "";
+      const next = parsed.reduce(
+        (result, item) => item.definition.replace(result, item.value),
+        state,
+      );
+      if (commit(next)) {
+        initialStorageError = "";
+        dailyDraft = null;
+        historyDraft = null;
+        paymentDraft = null;
+        setNotice(t("Backup imported successfully."));
       }
-    });
+    } catch (error) {
+      setNotice(`${t("Could not import backup:")} ${error.message}`, true);
+    } finally {
+      input.value = "";
+    }
   });
 }
 

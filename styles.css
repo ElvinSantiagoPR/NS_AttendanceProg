@@ -256,15 +256,16 @@ p {
 .date-row {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
+  column-gap: 20px;
 }
 
 .date-control {
   display: grid;
   gap: 6px;
+  min-width: 0;
 }
 
-.date-control label,
-.file-card label {
+.date-control label {
   color: var(--muted);
   font-size: 0.9rem;
   font-weight: 650;
@@ -272,6 +273,7 @@ p {
 
 .date-control input {
   width: 100%;
+  min-width: 0;
 }
 
 .notice {
@@ -299,18 +301,9 @@ p {
   text-align: center;
 }
 
-.file-card {
-  display: grid;
-  gap: 10px;
-}
-
-.file-card p {
-  margin: 0;
-  color: var(--muted);
-}
-
 .file-actions {
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: 18px;
 }
 
 .import-label {
@@ -333,6 +326,11 @@ p {
   height: 1px;
   overflow: hidden;
   clip-path: inset(50%);
+}
+
+.import-label:focus-within {
+  outline: 3px solid #e5a92e;
+  outline-offset: 2px;
 }
 
 .backup-callout {
@@ -363,6 +361,16 @@ p {
 
   .attendance-list {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 420px) {
+  .date-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .date-row button {
+    justify-self: start;
   }
 }
 
