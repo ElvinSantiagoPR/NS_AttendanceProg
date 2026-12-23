@@ -10,65 +10,79 @@ const translations = {
   "Take Attendance": "Tomar asistencia",
   "View/Edit Records": "Ver/Editar registros",
   "Monthly Payments": "Pagos mensuales",
-  "CSV Files & Backup": "Archivos CSV y copia de seguridad",
+  "CSV Files & Backup": "Archivos CSV y backup",
   "Back to main menu": "Volver al menú principal",
-  "Students": "Estudiantes",
+  Students: "Estudiantes",
   "Enter student name": "Escribe el nombre del estudiante",
   "Add Student": "Agregar estudiante",
-  "Edit": "Editar",
+  Edit: "Editar",
   "No students added yet.": "Todavía no hay estudiantes.",
-  "Present": "Presente",
-  "Absent": "Ausente",
-  "Paid": "Pagado",
-  "Unpaid": "No pagado",
+  Present: "Presente",
+  Absent: "Ausente",
+  Paid: "Pagado",
+  Unpaid: "No pagado",
   "Payment month": "Mes de pago",
   "Load Month": "Cargar mes",
   "Save Payments": "Guardar pagos",
   "Enter a month as YYYY-MM.": "Escribe el mes como AAAA-MM.",
-  "Payment changes have not been saved. Discard them?": "Hay cambios de pago sin guardar. ¿Descartarlos?",
+  "Payment changes have not been saved. Discard them?":
+    "Hay cambios de pago sin guardar. ¿Descartarlos?",
   "Saved payment status for": "Se guardó el estado de pago de",
   "Save Today's Attendance": "Guardar asistencia de hoy",
   "Attendance for selected date": "Asistencia de la fecha seleccionada",
   "Load Date": "Cargar fecha",
   "Save Changes": "Guardar cambios",
-  "Language": "Idioma",
-  "English": "English",
-  "Español": "Español",
-  "Save": "Guardar",
-  "Cancel": "Cancelar",
+  Language: "Idioma",
+  English: "English",
+  Español: "Español",
+  Save: "Guardar",
+  Cancel: "Cancelar",
   "Download all CSV files (ZIP)": "Descargar todos los archivos CSV (ZIP)",
   "Import ZIP or CSV files": "Importar archivo ZIP o archivos CSV",
-  "Attendance changes have not been saved. Discard them?": "Hay cambios de asistencia sin guardar. ¿Descartarlos?",
-  "Attendance changes have not been saved. Load another date?": "Hay cambios de asistencia sin guardar. ¿Cargar otra fecha?",
-  "Enter a student name before adding the student.": "Escribe el nombre del estudiante antes de agregarlo.",
-  "Student name cannot be empty.": "El nombre del estudiante no puede estar vacío.",
-  "is already on the roster; no changes made.": "ya está en la lista; no se hicieron cambios.",
+  "Attendance changes have not been saved. Discard them?":
+    "Hay cambios de asistencia sin guardar. ¿Descartarlos?",
+  "Attendance changes have not been saved. Load another date?":
+    "Hay cambios de asistencia sin guardar. ¿Cargar otra fecha?",
+  "Enter a student name before adding the student.":
+    "Escribe el nombre del estudiante antes de agregarlo.",
+  "Student name cannot be empty.":
+    "El nombre del estudiante no puede estar vacío.",
+  "is already on the roster; no changes made.":
+    "ya está en la lista; no se hicieron cambios.",
   "added to the roster.": "se agregó a la lista.",
   "Enter a new name for": "Escribe un nuevo nombre para",
-  "Renamed": "Se cambió el nombre de",
-  "to": "a",
+  Renamed: "Se cambió el nombre de",
+  to: "a",
   "attendance history updated.": "y se actualizó el historial de asistencia.",
   "Attendance date": "Fecha de asistencia",
-  "No students added yet. Add students from the menu first.": "Todavía no hay estudiantes. Primero agrégalos desde el menú.",
-  "No attendance records found for this date.": "No se encontraron registros de asistencia para esta fecha.",
+  "No students added yet. Add students from the menu first.":
+    "Todavía no hay estudiantes. Primero agrégalos desde el menú.",
+  "No attendance records found for this date.":
+    "No se encontraron registros de asistencia para esta fecha.",
   "Saved attendance for": "Se guardó la asistencia de",
   "student(s) on": "estudiante(s) el",
   "Choose a valid date.": "Selecciona una fecha válida.",
   "Important:": "Importante:",
-  "The browser copy is not a backup. Download the ZIP and keep it in Files under On My iPad. Make sure iCloud Backup is enabled.": "La copia del navegador no es un respaldo. Descarga el archivo ZIP y guárdalo en Archivos, dentro de En mi iPad. Asegúrate de que el respaldo de iCloud esté activado.",
-  "The ZIP contains students.csv, attendance.csv, payments.csv, and language.csv. You can also import previously exported CSV files together.": "El ZIP contiene students.csv, attendance.csv, payments.csv y language.csv. También puedes importar juntos los archivos CSV exportados anteriormente.",
-  "Importing replaces the corresponding data in this app. No data is sent to a server.": "La importación reemplaza los datos correspondientes en esta app. No se envían datos a ningún servidor.",
-  "Import will replace data for these files:": "La importación reemplazará los datos de estos archivos:",
+  "The browser copy is not a backup. Download the ZIP and keep it in Files under On My iPad. Make sure iCloud Backup is enabled.":
+    "La copia del navegador no es un respaldo. Descarga el archivo ZIP y guárdalo en Archivos, dentro de En mi iPad. Asegúrate de que el respaldo de iCloud esté activado.",
+  "The ZIP contains students.csv, attendance.csv, payments.csv, and language.csv. You can also import previously exported CSV files together.":
+    "El ZIP contiene students.csv, attendance.csv, payments.csv y language.csv. También puedes importar juntos los archivos CSV exportados anteriormente.",
+  "Importing replaces the corresponding data in this app. No data is sent to a server.":
+    "La importación reemplaza los datos correspondientes en esta app. No se envían datos a ningún servidor.",
+  "Import will replace data for these files:":
+    "La importación reemplazará los datos de estos archivos:",
   "Continue?": "¿Continuar?",
   "Backup imported successfully.": "El respaldo se importó correctamente.",
   "Could not import backup:": "No se pudo importar el respaldo:",
   "Could not create backup:": "No se pudo crear el respaldo:",
-  "Backup download started. Save it in On My iPad.": "Se inició la descarga del respaldo. Guárdalo en En mi iPad.",
-  "CSV files stay on this device unless you choose to export them. Keep exported files in On My iPad and include them in iCloud Backup.": "Los datos de asistencia permanecen en este navegador. Exporta los CSV y guárdalos en En mi iPad para incluirlos en el respaldo de iCloud.",
+  "Backup download started. Save it in On My iPad.":
+    "Se inició la descarga del respaldo. Guárdalo en En mi iPad.",
+  "CSV files stay on this device unless you choose to export them. Keep exported files in On My iPad and include them in iCloud Backup.":
+    "Los datos de asistencia permanecen en este navegador. Exporta los CSV y guárdalos en En mi iPad para incluirlos en el respaldo de iCloud.",
 };
 
 function t(english) {
-  return state.language === "es" ? (translations[english] || english) : english;
+  return state.language === "es" ? translations[english] || english : english;
 }
 
 function localDateString(date = new Date()) {
@@ -88,10 +102,10 @@ function defaultState() {
 
 function validateStoredState(value) {
   if (
-    !value
-    || !Array.isArray(value.students)
-    || !Array.isArray(value.records)
-    || !["en", "es"].includes(value.language)
+    !value ||
+    !Array.isArray(value.students) ||
+    !Array.isArray(value.records) ||
+    !["en", "es"].includes(value.language)
   ) {
     throw new Error("Saved browser data has an unsupported format.");
   }
@@ -102,22 +116,24 @@ function validateStoredState(value) {
   }
   for (const record of value.records) {
     if (
-      !record
-      || !isValidDate(record.date)
-      || typeof record.studentName !== "string"
-      || !record.studentName.trim()
-      || !STATUS_VALUES.includes(record.status)
+      !record ||
+      !isValidDate(record.date) ||
+      typeof record.studentName !== "string" ||
+      !record.studentName.trim() ||
+      !STATUS_VALUES.includes(record.status)
     ) {
-      throw new Error("Saved browser data contains an invalid attendance record.");
+      throw new Error(
+        "Saved browser data contains an invalid attendance record.",
+      );
     }
   }
-  for (const record of (Array.isArray(value.payments) ? value.payments : [])) {
+  for (const record of Array.isArray(value.payments) ? value.payments : []) {
     if (
-      !record
-      || !isValidMonth(record.month)
-      || typeof record.studentName !== "string"
-      || !record.studentName.trim()
-      || !PAYMENT_STATUS_VALUES.includes(record.status)
+      !record ||
+      !isValidMonth(record.month) ||
+      typeof record.studentName !== "string" ||
+      !record.studentName.trim() ||
+      !PAYMENT_STATUS_VALUES.includes(record.status)
     ) {
       throw new Error("Saved browser data contains an invalid payment record.");
     }
@@ -129,11 +145,13 @@ function validateStoredState(value) {
       studentName: record.studentName.trim(),
       status: record.status,
     })),
-    payments: (Array.isArray(value.payments) ? value.payments : []).map((record) => ({
-      month: record.month,
-      studentName: record.studentName.trim(),
-      status: record.status,
-    })),
+    payments: (Array.isArray(value.payments) ? value.payments : []).map(
+      (record) => ({
+        month: record.month,
+        studentName: record.studentName.trim(),
+        status: record.status,
+      }),
+    ),
     language: value.language,
   };
 }
@@ -201,10 +219,18 @@ export function parseCsv(text) {
 }
 
 export function encodeCsv(rows) {
-  return `${rows.map((row) => row.map((value) => {
-    const text = String(value);
-    return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
-  }).join(",")).join("\r\n")}\r\n`;
+  return `${rows
+    .map((row) =>
+      row
+        .map((value) => {
+          const text = String(value);
+          return /[",\r\n]/.test(text)
+            ? `"${text.replaceAll('"', '""')}"`
+            : text;
+        })
+        .join(","),
+    )
+    .join("\r\n")}\r\n`;
 }
 
 function isValidMonth(value) {
@@ -214,13 +240,16 @@ function isValidMonth(value) {
 }
 
 function isValidDate(value) {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value))
+    return false;
   const [year, month, day] = value.split("-").map(Number);
   const parsed = new Date(0);
   parsed.setUTCFullYear(year, month - 1, day);
-  return parsed.getUTCFullYear() === year
-    && parsed.getUTCMonth() === month - 1
-    && parsed.getUTCDate() === day;
+  return (
+    parsed.getUTCFullYear() === year &&
+    parsed.getUTCMonth() === month - 1 &&
+    parsed.getUTCDate() === day
+  );
 }
 
 function studentKey(name) {
@@ -235,11 +264,14 @@ export function parseStudentsCsv(text) {
   const students = [];
   const seen = new Set();
   for (const [index, row] of rows.slice(1).entries()) {
-    if (row.length !== 1) throw new Error(`Unexpected data on CSV row ${index + 2}.`);
+    if (row.length !== 1)
+      throw new Error(`Unexpected data on CSV row ${index + 2}.`);
     const name = row[0].trim();
-    if (!name) throw new Error(`Student name is missing on CSV row ${index + 2}.`);
+    if (!name)
+      throw new Error(`Student name is missing on CSV row ${index + 2}.`);
     const key = studentKey(name);
-    if (seen.has(key)) throw new Error(`Duplicate student on CSV row ${index + 2}.`);
+    if (seen.has(key))
+      throw new Error(`Duplicate student on CSV row ${index + 2}.`);
     seen.add(key);
     students.push(name);
   }
@@ -249,28 +281,34 @@ export function parseStudentsCsv(text) {
 export function parsePaymentsCsv(text) {
   const rows = parseCsv(text);
   if (
-    !rows.length
-    || rows[0].length !== 3
-    || rows[0][0] !== "Month"
-    || rows[0][1] !== "StudentName"
-    || rows[0][2] !== "Status"
+    !rows.length ||
+    rows[0].length !== 3 ||
+    rows[0][0] !== "Month" ||
+    rows[0][1] !== "StudentName" ||
+    rows[0][2] !== "Status"
   ) {
-    throw new Error("The payment CSV must have the columns Month,StudentName,Status.");
+    throw new Error(
+      "The payment CSV must have the columns Month,StudentName,Status.",
+    );
   }
   const records = [];
   const seen = new Set();
   for (const [index, row] of rows.slice(1).entries()) {
     const rowNumber = index + 2;
-    if (row.length !== 3) throw new Error(`Unexpected data on CSV row ${rowNumber}.`);
+    if (row.length !== 3)
+      throw new Error(`Unexpected data on CSV row ${rowNumber}.`);
     const [month, rawName, status] = row;
     const studentName = rawName.trim();
-    if (!isValidMonth(month)) throw new Error(`Invalid month on CSV row ${rowNumber}: ${month}.`);
-    if (!studentName) throw new Error(`Student name is missing on CSV row ${rowNumber}.`);
+    if (!isValidMonth(month))
+      throw new Error(`Invalid month on CSV row ${rowNumber}: ${month}.`);
+    if (!studentName)
+      throw new Error(`Student name is missing on CSV row ${rowNumber}.`);
     if (!PAYMENT_STATUS_VALUES.includes(status)) {
       throw new Error(`Invalid payment status on CSV row ${rowNumber}.`);
     }
     const key = `${month}\u0000${studentKey(studentName)}`;
-    if (seen.has(key)) throw new Error(`Duplicate payment entry on CSV row ${rowNumber}.`);
+    if (seen.has(key))
+      throw new Error(`Duplicate payment entry on CSV row ${rowNumber}.`);
     seen.add(key);
     records.push({ month, studentName, status });
   }
@@ -280,28 +318,34 @@ export function parsePaymentsCsv(text) {
 export function parseAttendanceCsv(text) {
   const rows = parseCsv(text);
   if (
-    !rows.length
-    || rows[0].length !== 3
-    || rows[0][0] !== "Date"
-    || rows[0][1] !== "StudentName"
-    || rows[0][2] !== "Status"
+    !rows.length ||
+    rows[0].length !== 3 ||
+    rows[0][0] !== "Date" ||
+    rows[0][1] !== "StudentName" ||
+    rows[0][2] !== "Status"
   ) {
-    throw new Error("The attendance CSV must have the columns Date,StudentName,Status.");
+    throw new Error(
+      "The attendance CSV must have the columns Date,StudentName,Status.",
+    );
   }
   const records = [];
   const seen = new Set();
   for (const [index, row] of rows.slice(1).entries()) {
     const rowNumber = index + 2;
-    if (row.length !== 3) throw new Error(`Unexpected data on CSV row ${rowNumber}.`);
+    if (row.length !== 3)
+      throw new Error(`Unexpected data on CSV row ${rowNumber}.`);
     const [date, rawName, status] = row;
     const studentName = rawName.trim();
-    if (!studentName) throw new Error(`Student name is missing on CSV row ${rowNumber}.`);
-    if (!isValidDate(date)) throw new Error(`Invalid date on CSV row ${rowNumber}: ${date}.`);
+    if (!studentName)
+      throw new Error(`Student name is missing on CSV row ${rowNumber}.`);
+    if (!isValidDate(date))
+      throw new Error(`Invalid date on CSV row ${rowNumber}: ${date}.`);
     if (!STATUS_VALUES.includes(status)) {
       throw new Error(`Invalid attendance status on CSV row ${rowNumber}.`);
     }
     const key = `${date}\u0000${studentKey(studentName)}`;
-    if (seen.has(key)) throw new Error(`Duplicate attendance entry on CSV row ${rowNumber}.`);
+    if (seen.has(key))
+      throw new Error(`Duplicate attendance entry on CSV row ${rowNumber}.`);
     seen.add(key);
     records.push({ date, studentName, status });
   }
@@ -313,13 +357,17 @@ function translateStatus(status) {
 }
 
 function escapeHtml(value) {
-  return String(value).replace(/[&<>"']/g, (character) => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;",
-  })[character]);
+  return String(value).replace(
+    /[&<>"']/g,
+    (character) =>
+      ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+      })[character],
+  );
 }
 
 function setNotice(message, isError = false) {
@@ -345,15 +393,23 @@ function commit(nextState, successMessage = "") {
 }
 
 function isDirty(draft) {
-  return draft && JSON.stringify(draft.statuses) !== JSON.stringify(draft.savedStatuses);
+  return (
+    draft &&
+    JSON.stringify(draft.statuses) !== JSON.stringify(draft.savedStatuses)
+  );
 }
 
 function confirmLeavingDraft() {
-  if (!isDirty(dailyDraft) && !isDirty(historyDraft) && !isDirty(paymentDraft)) return true;
+  if (!isDirty(dailyDraft) && !isDirty(historyDraft) && !isDirty(paymentDraft))
+    return true;
   if (isDirty(paymentDraft)) {
-    return window.confirm(t("Payment changes have not been saved. Discard them?"));
+    return window.confirm(
+      t("Payment changes have not been saved. Discard them?"),
+    );
   }
-  return window.confirm(t("Attendance changes have not been saved. Discard them?"));
+  return window.confirm(
+    t("Attendance changes have not been saved. Discard them?"),
+  );
 }
 
 function navigate(nextScreen) {
@@ -378,7 +434,8 @@ function openDailyDraft() {
   const date = localDateString();
   const savedStatuses = {};
   for (const record of state.records) {
-    if (record.date === date) savedStatuses[studentKey(record.studentName)] = record.status;
+    if (record.date === date)
+      savedStatuses[studentKey(record.studentName)] = record.status;
   }
   const statuses = Object.fromEntries(
     state.students.map((name) => [
@@ -461,7 +518,9 @@ function header(title, showFiles = true) {
 function currentMonthPaymentStatus(studentName) {
   const month = localMonthString();
   const record = state.payments.find(
-    (item) => item.month === month && studentKey(item.studentName) === studentKey(studentName),
+    (item) =>
+      item.month === month &&
+      studentKey(item.studentName) === studentKey(studentName),
   );
   return record ? record.status : "Unpaid";
 }
@@ -488,35 +547,47 @@ function renderStudents(content) {
       </form>
       <h2>${t("Students")} (${state.students.length})</h2>
       <div class="students-list">
-        ${state.students.length
-          ? state.students.map((name, index) => `
+        ${
+          state.students.length
+            ? state.students
+                .map(
+                  (name, index) => `
             <div class="student-row">
               <span class="student-name">${escapeHtml(name)}</span>
                   <span class="payment-badge ${currentMonthPaymentStatus(name) === "Paid" ? "paid" : "unpaid"}">
                     ${escapeHtml(localMonthString())}: ${t(currentMonthPaymentStatus(name))}
                   </span>
               <button class="secondary small" data-edit-student="${index}">${t("Edit")}</button>
-            </div>`).join("")
-          : `<p class="empty">${t("No students added yet.")}</p>`}
+            </div>`,
+                )
+                .join("")
+            : `<p class="empty">${t("No students added yet.")}</p>`
+        }
       </div>
       <div class="button-row"><button class="subtle" data-screen="menu">${t("Back to main menu")}</button></div>
     </section>`;
 
-  content.querySelector("#add-student-form").addEventListener("submit", (event) => {
-    event.preventDefault();
-    const input = content.querySelector("#student-name");
-    const name = input.value.trim();
-    if (!name) {
-      setNotice(t("Enter a student name before adding the student."), true);
-      return;
-    }
-    if (state.students.some((existing) => studentKey(existing) === studentKey(name))) {
-      setNotice(`${name} ${t("is already on the roster; no changes made.")}`);
-      return;
-    }
-    const next = { ...state, students: [...state.students, name] };
-    commit(next, `${name} ${t("added to the roster.")}`);
-  });
+  content
+    .querySelector("#add-student-form")
+    .addEventListener("submit", (event) => {
+      event.preventDefault();
+      const input = content.querySelector("#student-name");
+      const name = input.value.trim();
+      if (!name) {
+        setNotice(t("Enter a student name before adding the student."), true);
+        return;
+      }
+      if (
+        state.students.some(
+          (existing) => studentKey(existing) === studentKey(name),
+        )
+      ) {
+        setNotice(`${name} ${t("is already on the roster; no changes made.")}`);
+        return;
+      }
+      const next = { ...state, students: [...state.students, name] };
+      commit(next, `${name} ${t("added to the roster.")}`);
+    });
   content.querySelectorAll("[data-edit-student]").forEach((button) => {
     button.addEventListener("click", () => {
       const index = Number(button.dataset.editStudent);
@@ -532,41 +603,57 @@ function renderStudents(content) {
         return;
       }
       if (
-        state.students.some((name, studentIndex) =>
-          studentIndex !== index && studentKey(name) === studentKey(newName))
+        state.students.some(
+          (name, studentIndex) =>
+            studentIndex !== index && studentKey(name) === studentKey(newName),
+        )
       ) {
-        setNotice(`${newName} ${t("is already on the roster; no changes made.")}`, true);
+        setNotice(
+          `${newName} ${t("is already on the roster; no changes made.")}`,
+          true,
+        );
         return;
       }
       const next = {
         ...state,
         students: state.students.map((name, studentIndex) =>
-          studentIndex === index ? newName : name),
+          studentIndex === index ? newName : name,
+        ),
         records: state.records.map((record) =>
           studentKey(record.studentName) === studentKey(oldName)
             ? { ...record, studentName: newName }
-            : record),
+            : record,
+        ),
         payments: state.payments.map((record) =>
           studentKey(record.studentName) === studentKey(oldName)
             ? { ...record, studentName: newName }
-            : record),
+            : record,
+        ),
       };
-      commit(next, `${t("Renamed")} ${oldName} ${t("to")} ${newName}; ${t("attendance history updated.")}`);
+      commit(
+        next,
+        `${t("Renamed")} ${oldName} ${t("to")} ${newName}; ${t("attendance history updated.")}`,
+      );
     });
   });
 }
 
 function statusCards(statuses) {
-  const names = Object.keys(statuses).sort((left, right) => left.localeCompare(right));
-  if (!names.length) return `<p class="empty">${t("No attendance records found for this date.")}</p>`;
-  return `<div class="attendance-list">${names.map((name) => {
-    const present = statuses[name] === "Present";
-    return `
+  const names = Object.keys(statuses).sort((left, right) =>
+    left.localeCompare(right),
+  );
+  if (!names.length)
+    return `<p class="empty">${t("No attendance records found for this date.")}</p>`;
+  return `<div class="attendance-list">${names
+    .map((name) => {
+      const present = statuses[name] === "Present";
+      return `
       <button class="attendance-card ${present ? "present" : ""}" data-student="${escapeHtml(name)}" aria-pressed="${present}">
         <span class="card-name">${escapeHtml(name)}</span>
         <span class="card-status">${translateStatus(statuses[name]).toLocaleUpperCase()}</span>
       </button>`;
-  }).join("")}</div>`;
+    })
+    .join("")}</div>`;
 }
 
 function bindStatusCards(content, statuses, onToggle) {
@@ -586,9 +673,11 @@ function renderDaily(content) {
   content.innerHTML = `
     <section class="panel">
       <p class="intro">${t("Attendance date")}: <strong>${draft.date}</strong></p>
-      ${state.students.length
-        ? statusCards(draft.statuses)
-        : `<p class="empty">${t("No students added yet. Add students from the menu first.")}</p>`}
+      ${
+        state.students.length
+          ? statusCards(draft.statuses)
+          : `<p class="empty">${t("No students added yet. Add students from the menu first.")}</p>`
+      }
       <div class="button-row">
         <button id="save-daily" ${disabled ? "disabled" : ""}>${t("Save Today's Attendance")}</button>
         <button class="subtle" data-screen="menu">${t("Back to main menu")}</button>
@@ -596,8 +685,16 @@ function renderDaily(content) {
     </section>`;
   bindStatusCards(content, draft.statuses, render);
   content.querySelector("#save-daily").addEventListener("click", () => {
-    const next = { ...state, records: mergeDay(state.records, draft.date, draft.statuses) };
-    if (commit(next, `${t("Saved attendance for")} ${Object.keys(draft.statuses).length} ${t("student(s) on")} ${draft.date}.`)) {
+    const next = {
+      ...state,
+      records: mergeDay(state.records, draft.date, draft.statuses),
+    };
+    if (
+      commit(
+        next,
+        `${t("Saved attendance for")} ${Object.keys(draft.statuses).length} ${t("student(s) on")} ${draft.date}.`,
+      )
+    ) {
       dailyDraft = {
         ...draft,
         savedStatuses: cloneStatuses(draft.statuses),
@@ -621,9 +718,11 @@ function renderHistory(content) {
         <button id="load-history" class="secondary">${t("Load Date")}</button>
       </div>
       <h2>${t("Attendance for selected date")}</h2>
-      ${hasRecords
-        ? statusCards(draft.statuses)
-        : `<p class="empty">${t("No attendance records found for this date.")}</p>`}
+      ${
+        hasRecords
+          ? statusCards(draft.statuses)
+          : `<p class="empty">${t("No attendance records found for this date.")}</p>`
+      }
       <div class="button-row">
         <button id="save-history" ${hasRecords ? "" : "disabled"}>${t("Save Changes")}</button>
         <button class="subtle" data-screen="menu">${t("Back to main menu")}</button>
@@ -631,7 +730,12 @@ function renderHistory(content) {
     </section>`;
   bindStatusCards(content, draft.statuses, render);
   content.querySelector("#load-history").addEventListener("click", () => {
-    if (isDirty(draft) && !window.confirm(t("Attendance changes have not been saved. Load another date?"))) {
+    if (
+      isDirty(draft) &&
+      !window.confirm(
+        t("Attendance changes have not been saved. Load another date?"),
+      )
+    ) {
       return;
     }
     const selectedDate = content.querySelector("#history-date").value;
@@ -645,8 +749,16 @@ function renderHistory(content) {
   });
   content.querySelector("#save-history").addEventListener("click", () => {
     if (!Object.keys(draft.statuses).length) return;
-    const next = { ...state, records: mergeDay(state.records, draft.date, draft.statuses) };
-    if (commit(next, `${t("Saved attendance for")} ${Object.keys(draft.statuses).length} ${t("student(s) on")} ${draft.date}.`)) {
+    const next = {
+      ...state,
+      records: mergeDay(state.records, draft.date, draft.statuses),
+    };
+    if (
+      commit(
+        next,
+        `${t("Saved attendance for")} ${Object.keys(draft.statuses).length} ${t("student(s) on")} ${draft.date}.`,
+      )
+    ) {
       historyDraft = {
         ...draft,
         savedStatuses: cloneStatuses(draft.statuses),
@@ -657,7 +769,9 @@ function renderHistory(content) {
 }
 
 function mergePayments(records, month, statuses) {
-  const next = records.filter((record) => record.month !== month).map((record) => ({ ...record }));
+  const next = records
+    .filter((record) => record.month !== month)
+    .map((record) => ({ ...record }));
   for (const [studentName, status] of Object.entries(statuses)) {
     next.push({ month, studentName, status });
   }
@@ -676,14 +790,18 @@ function renderPayments(content) {
         <button id="load-payment-month" class="secondary">${t("Load Month")}</button>
       </div>
       <div class="attendance-list">
-        ${state.students.map((name) => {
-          const paid = paymentDraft.statuses[name] === "Paid";
-          return `
+        ${
+          state.students
+            .map((name) => {
+              const paid = paymentDraft.statuses[name] === "Paid";
+              return `
             <button class="attendance-card ${paid ? "present" : ""}" data-payment-student="${escapeHtml(name)}" aria-pressed="${paid}">
               <span class="card-name">${escapeHtml(name)}</span>
               <span class="card-status">${t(paymentDraft.statuses[name]).toLocaleUpperCase()}</span>
             </button>`;
-        }).join("") || `<p class="empty">${t("No students added yet.")}</p>`}
+            })
+            .join("") || `<p class="empty">${t("No students added yet.")}</p>`
+        }
       </div>
       <div class="button-row">
         <button id="save-payments">${t("Save Payments")}</button>
@@ -703,7 +821,8 @@ function renderPayments(content) {
   content.querySelectorAll("[data-payment-student]").forEach((button) => {
     button.addEventListener("click", () => {
       const name = button.dataset.paymentStudent;
-      paymentDraft.statuses[name] = paymentDraft.statuses[name] === "Paid" ? "Unpaid" : "Paid";
+      paymentDraft.statuses[name] =
+        paymentDraft.statuses[name] === "Paid" ? "Unpaid" : "Paid";
       render();
     });
   });
@@ -714,7 +833,10 @@ function renderPayments(content) {
       return;
     }
     paymentDraft.month = month;
-    const next = { ...state, payments: mergePayments(state.payments, month, paymentDraft.statuses) };
+    const next = {
+      ...state,
+      payments: mergePayments(state.payments, month, paymentDraft.statuses),
+    };
     if (commit(next, `${t("Saved payment status for")} ${month}.`)) {
       paymentDraft.savedStatuses = cloneStatuses(paymentDraft.statuses);
       render();
@@ -725,25 +847,36 @@ function renderPayments(content) {
 const csvDefinitions = [
   {
     filename: "students.csv",
-    serialize: (data) => encodeCsv([["StudentName"], ...data.students.map((name) => [name])]),
+    serialize: (data) =>
+      encodeCsv([["StudentName"], ...data.students.map((name) => [name])]),
     parse: parseStudentsCsv,
     replace: (next, value) => ({ ...next, students: value }),
   },
   {
     filename: "attendance.csv",
-    serialize: (data) => encodeCsv([
-      ["Date", "StudentName", "Status"],
-      ...data.records.map((record) => [record.date, record.studentName, record.status]),
-    ]),
+    serialize: (data) =>
+      encodeCsv([
+        ["Date", "StudentName", "Status"],
+        ...data.records.map((record) => [
+          record.date,
+          record.studentName,
+          record.status,
+        ]),
+      ]),
     parse: parseAttendanceCsv,
     replace: (next, value) => ({ ...next, records: value }),
   },
   {
     filename: "payments.csv",
-    serialize: (data) => encodeCsv([
-      ["Month", "StudentName", "Status"],
-      ...data.payments.map((record) => [record.month, record.studentName, record.status]),
-    ]),
+    serialize: (data) =>
+      encodeCsv([
+        ["Month", "StudentName", "Status"],
+        ...data.payments.map((record) => [
+          record.month,
+          record.studentName,
+          record.status,
+        ]),
+      ]),
     parse: parsePaymentsCsv,
     replace: (next, value) => ({ ...next, payments: value }),
   },
@@ -753,13 +886,15 @@ const csvDefinitions = [
     parse: (text) => {
       const rows = parseCsv(text);
       if (
-        rows.length !== 2
-        || rows[0].length !== 1
-        || rows[0][0] !== "Language"
-        || rows[1].length !== 1
-        || !["en", "es"].includes(rows[1][0])
+        rows.length !== 2 ||
+        rows[0].length !== 1 ||
+        rows[0][0] !== "Language" ||
+        rows[1].length !== 1 ||
+        !["en", "es"].includes(rows[1][0])
       ) {
-        throw new Error("The language CSV must contain one Language value: en or es.");
+        throw new Error(
+          "The language CSV must contain one Language value: en or es.",
+        );
       }
       return rows[1][0];
     },
@@ -780,25 +915,38 @@ export async function parseBackupFiles(Zip, files) {
 
   let contents;
   if (files.length === 1 && files[0].name.toLowerCase().endsWith(".zip")) {
-    const zip = await Zip.loadAsync(await files[0].arrayBuffer(), { checkCRC32: true });
+    const zip = await Zip.loadAsync(await files[0].arrayBuffer(), {
+      checkCRC32: true,
+    });
     const entries = Object.values(zip.files).filter((entry) => !entry.dir);
     if (
-      entries.length !== csvDefinitions.length
-      || entries.some((entry) => !csvDefinitions.some(
-        (definition) => definition.filename === entry.name && entry.unsafeOriginalName === entry.name,
-      ))
+      entries.length !== csvDefinitions.length ||
+      entries.some(
+        (entry) =>
+          !csvDefinitions.some(
+            (definition) =>
+              definition.filename === entry.name &&
+              entry.unsafeOriginalName === entry.name,
+          ),
+      )
     ) {
-      throw new Error("The ZIP must contain exactly students.csv, attendance.csv, payments.csv, and language.csv at its root.");
+      throw new Error(
+        "The ZIP must contain exactly students.csv, attendance.csv, payments.csv, and language.csv at its root.",
+      );
     }
-    contents = await Promise.all(entries.map(async (entry) => ({
-      name: entry.name,
-      text: await entry.async("string"),
-    })));
+    contents = await Promise.all(
+      entries.map(async (entry) => ({
+        name: entry.name,
+        text: await entry.async("string"),
+      })),
+    );
   } else {
-    contents = await Promise.all(files.map(async (file) => ({
-      name: file.name,
-      text: await file.text(),
-    })));
+    contents = await Promise.all(
+      files.map(async (file) => ({
+        name: file.name,
+        text: await file.text(),
+      })),
+    );
   }
 
   const seen = new Set();
@@ -830,36 +978,46 @@ function renderFiles(content) {
       <button class="subtle" data-screen="menu">${t("Back to main menu")}</button>
     </section>`;
 
-  content.querySelector("#download-backup").addEventListener("click", async () => {
-    try {
-      if (initialStorageError) throw new Error(initialStorageError);
-      if (!globalThis.JSZip) throw new Error("ZIP library could not be loaded.");
-      const blob = await createBackupZip(globalThis.JSZip, state);
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `ns-attendance-backup-${localDateString()}.zip`;
-      link.hidden = true;
-      document.body.append(link);
-      link.click();
-      link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setNotice(t("Backup download started. Save it in On My iPad."));
-    } catch (error) {
-      setNotice(`${t("Could not create backup:")} ${error.message}`, true);
-    }
-  });
+  content
+    .querySelector("#download-backup")
+    .addEventListener("click", async () => {
+      try {
+        if (initialStorageError) throw new Error(initialStorageError);
+        if (!globalThis.JSZip)
+          throw new Error("ZIP library could not be loaded.");
+        const blob = await createBackupZip(globalThis.JSZip, state);
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `ns-attendance-backup-${localDateString()}.zip`;
+        link.hidden = true;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        setNotice(t("Backup download started. Save it in On My iPad."));
+      } catch (error) {
+        setNotice(`${t("Could not create backup:")} ${error.message}`, true);
+      }
+    });
 
   const input = content.querySelector('input[type="file"]');
   input.addEventListener("change", async () => {
     const files = Array.from(input.files || []);
     if (!files.length) return;
     try {
-      if (!globalThis.JSZip && files.some((file) => file.name.toLowerCase().endsWith(".zip"))) {
+      if (
+        !globalThis.JSZip &&
+        files.some((file) => file.name.toLowerCase().endsWith(".zip"))
+      ) {
         throw new Error("ZIP library could not be loaded.");
       }
       const parsed = await parseBackupFiles(globalThis.JSZip, files);
-      if (!window.confirm(`${t("Import will replace data for these files:")}\n${parsed.map((item) => item.name).join(", ")}\n${t("Continue?")}`)) {
+      if (
+        !window.confirm(
+          `${t("Import will replace data for these files:")}\n${parsed.map((item) => item.name).join(", ")}\n${t("Continue?")}`,
+        )
+      ) {
         return;
       }
       const next = parsed.reduce(
@@ -906,9 +1064,11 @@ function render() {
       navigate(button.dataset.screen);
     });
   });
-  appRoot.querySelector("#language-select").addEventListener("change", (event) => {
-    commit({ ...state, language: event.target.value });
-  });
+  appRoot
+    .querySelector("#language-select")
+    .addEventListener("change", (event) => {
+      commit({ ...state, language: event.target.value });
+    });
 }
 
 if (appRoot) {
@@ -919,4 +1079,3 @@ if (appRoot) {
     });
   }
 }
-
