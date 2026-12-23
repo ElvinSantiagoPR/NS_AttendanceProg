@@ -9,6 +9,8 @@ from attendance import (
     AttendanceRecord,
     AttendanceRepository,
     AttendanceStatus,
+    PaymentRecord,
+    PaymentRepository,
     StudentRepository,
 )
 from localization import (
@@ -32,6 +34,7 @@ class AttendanceApp(ctk.CTk):
         attendance_repository: AttendanceRepository,
         student_repository: StudentRepository,
         language_repository: LanguagePreferenceRepository,
+        payment_repository: PaymentRepository,
     ) -> None:
         super().__init__()
         # Repositories are injected rather than constructed here so screen
@@ -39,6 +42,7 @@ class AttendanceApp(ctk.CTk):
         self.attendance_repository = attendance_repository
         self.student_repository = student_repository
         self.language_repository = language_repository
+        self.payment_repository = payment_repository
         try:
             self.language = self.language_repository.load_language()
         except (OSError, csv.Error, ValueError) as error:
@@ -137,6 +141,10 @@ class AttendanceApp(ctk.CTk):
             state["loaded_date"] = self.attendance_date
             state["statuses"] = self.attendance_statuses.copy()
             state["saved_statuses"] = self.record_saved_statuses.copy()
+        elif screen == "payments":
+            state["month"] = self.payment_month_entry.get()
+            state["statuses"] = self.payment_statuses.copy()
+            state["saved_statuses"] = self.payment_saved_statuses.copy()
 
         self.language = selected_language
         self.title(self._t("NS Attendance"))
@@ -146,6 +154,7 @@ class AttendanceApp(ctk.CTk):
             "add_student": self._show_add_student,
             "take_attendance": self._show_take_attendance,
             "view_records": self._show_view_edit_records,
+            "payments": self._show_monthly_payments,
         }
         screen_renderers[screen]()
         self._language_restore_state = {}
@@ -183,6 +192,13 @@ class AttendanceApp(ctk.CTk):
             height=48,
             width=260,
         ).grid(row=2, column=0, padx=12, pady=8)
+        ctk.CTkButton(
+            actions,
+            text=self._t("Monthly Payments"),
+            command=self._show_monthly_payments,
+            height=48,
+            width=260,
+        ).grid(row=3, column=0, padx=12, pady=8)
 
     def _add_back_button(self, page: ctk.CTkFrame, row: int = 4) -> None:
         """Place the standard navigation button on a screen."""
@@ -248,18 +264,47 @@ class AttendanceApp(ctk.CTk):
             for row_number, student in enumerate(students):
                 student_row = ctk.CTkFrame(students_frame, fg_color="transparent")
                 student_row.grid(row=row_number, column=0, padx=8, pady=4, sticky="ew")
-                student_row.grid_columnconfigure(0, weight=1)
+                student_row.grid_columnconfigure((0, 1), weight=1)
                 ctk.CTkLabel(
                     student_row,
                     text=student,
                     anchor="w",
                 ).grid(row=0, column=0, padx=(8, 12), pady=5, sticky="ew")
+                current_month = date.today().strftime("%Y-%m")
+                try:
+                    payment_records = self.payment_repository.load_records()
+                    payment_status = next(
+                        (
+                            record.status
+                            for record in payment_records
+                            if record.month == current_month
+                            and record.student_name.casefold() == student.casefold()
+                        ),
+                        "Unpaid",
+                    )
+                except (OSError, csv.Error, ValueError):
+                    payment_status = "Unpaid"
+                ctk.CTkLabel(
+                    student_row,
+                    text=self._t(
+                        "{month}: {status}",
+                        month=current_month,
+                        status=self._t(payment_status),
+                    ),
+                    text_color=(
+                        ("#276749", "#22543d")
+                        if payment_status == "Paid"
+                        else ("#9b2c2c", "#742a2a")
+                    ),
+                    width=180,
+                    anchor="e",
+                ).grid(row=0, column=1, padx=(8, 12), pady=5, sticky="e")
                 ctk.CTkButton(
                     student_row,
                     text=self._t("Edit"),
                     width=72,
                     command=lambda name=student: edit_student(name),
-                ).grid(row=0, column=1, padx=6, pady=4)
+                ).grid(row=0, column=2, padx=6, pady=4)
 
         def add_student() -> None:
             """Validate the entry, persist a new roster name, and report result."""
@@ -330,6 +375,7 @@ class AttendanceApp(ctk.CTk):
                     return
                 # Keep historical rows linked to the renamed roster entry.
                 self.attendance_repository.rename_student_history(old_name, new_name)
+                self.payment_repository.rename_student_history(old_name, new_name)
                 refresh_students()
             except (OSError, csv.Error, ValueError) as error:
                 messagebox.showerror(
@@ -404,6 +450,204 @@ class AttendanceApp(ctk.CTk):
         name_entry.focus_set()
         self.wait_window(dialog)
         return result["name"]
+
+    def _show_monthly_payments(self) -> None:
+        """Show and edit one month's payment status for every roster student."""
+        self.current_screen = "payments"
+        page = self._start_page(self._t("Monthly Payments"))
+        page.grid_rowconfigure(3, weight=1)
+
+        controls = ctk.CTkFrame(page, fg_color="transparent")
+        controls.grid(row=1, column=0, pady=(0, 10), sticky="ew")
+        controls.grid_columnconfigure(0, weight=1)
+        month_entry = ctk.CTkEntry(
+            controls,
+            placeholder_text="YYYY-MM",
+            height=40,
+            width=180,
+        )
+        month_entry.grid(row=0, column=0, padx=(0, 8), sticky="w")
+        self.payment_month_entry = month_entry
+
+        restore_state = getattr(self, "_language_restore_state", {})
+        initial_month = str(restore_state.get("month", date.today().strftime("%Y-%m")))
+        month_entry.insert(0, initial_month)
+        load_button = ctk.CTkButton(
+            controls,
+            text=self._t("Load Month"),
+            width=140,
+            height=40,
+        )
+        load_button.grid(row=0, column=1)
+
+        status_label = ctk.CTkLabel(page, text="", anchor="w")
+        self.payment_status_label = status_label
+        status_label.grid(row=4, column=0, pady=(8, 0), sticky="ew")
+
+        payment_list = ctk.CTkScrollableFrame(
+            page,
+            label_text=self._t("Payment status"),
+        )
+        payment_list.grid(row=3, column=0, sticky="nsew")
+        for column in range(3):
+            payment_list.grid_columnconfigure(column, weight=1)
+        self.payment_cards: dict[str, ctk.CTkButton] = {}
+
+        try:
+            students = self.student_repository.load_students()
+        except (OSError, csv.Error, ValueError) as error:
+            students = []
+            status_label.configure(
+                text=self._t("Unable to load students: {error}", error=error)
+            )
+
+        try:
+            payment_records = self.payment_repository.load_records()
+            payment_load_error = ""
+        except (OSError, csv.Error, ValueError) as error:
+            payment_records = []
+            payment_load_error = str(error)
+            status_label.configure(
+                text=self._t("Unable to load payments: {error}", error=error)
+            )
+
+        def load_month() -> None:
+            month = month_entry.get().strip()
+            if not self.payment_repository._valid_month(month):
+                messagebox.showwarning(
+                    self._t("Invalid month"),
+                    self._t("Enter a month as YYYY-MM."),
+                    parent=self,
+                )
+                month_entry.focus_set()
+                return
+
+            try:
+                records = self.payment_repository.load_records()
+            except (OSError, csv.Error, ValueError) as error:
+                status_label.configure(
+                    text=self._t("Unable to load payments: {error}", error=error)
+                )
+                return
+
+            statuses_by_name = {
+                record.student_name.casefold(): record.status
+                for record in records
+                if record.month == month
+            }
+            self.payment_statuses = {
+                student: statuses_by_name.get(student.casefold(), "Unpaid")
+                for student in students
+            }
+            self.payment_saved_statuses = self.payment_statuses.copy()
+            if isinstance(restore_state.get("statuses"), dict) and month == str(
+                restore_state.get("month", "")
+            ):
+                self.payment_statuses.update(
+                    {
+                        student: status
+                        for student, status in restore_state["statuses"].items()
+                        if student in self.payment_statuses
+                        and status in ("Paid", "Unpaid")
+                    }
+                )
+            if isinstance(restore_state.get("saved_statuses"), dict) and month == str(
+                restore_state.get("month", "")
+            ):
+                self.payment_saved_statuses = restore_state["saved_statuses"].copy()
+
+            for widget in payment_list.winfo_children():
+                widget.destroy()
+            self.payment_cards = {}
+            if not students:
+                ctk.CTkLabel(
+                    payment_list,
+                    text=self._t("No students added yet."),
+                ).grid(row=0, column=0, columnspan=3, padx=8, pady=12, sticky="w")
+                return
+
+            for index, student in enumerate(students):
+                status = self.payment_statuses[student]
+                is_paid = status == "Paid"
+                card = ctk.CTkButton(
+                    payment_list,
+                    text=f"{student}\n\n{self._t(status).upper()}",
+                    command=lambda name=student: toggle_payment(name),
+                    height=116,
+                    corner_radius=12,
+                    font=ctk.CTkFont(size=15, weight="bold"),
+                    fg_color=("#2f855a", "#276749") if is_paid else ("#c53030", "#9b2c2c"),
+                    hover_color=("#276749", "#22543d") if is_paid else ("#9b2c2c", "#742a2a"),
+                )
+                card.grid(
+                    row=index // 3,
+                    column=index % 3,
+                    padx=8,
+                    pady=8,
+                    sticky="ew",
+                )
+                self.payment_cards[student] = card
+
+            if self.payment_statuses != self.payment_saved_statuses:
+                status_label.configure(
+                    text=self._t("Unsaved payment changes. Select Save Payments to keep them.")
+                )
+            else:
+                status_label.configure(
+                    text=self._t("Loaded payment status for {month}.", month=month)
+                )
+
+        def toggle_payment(student_name: str) -> None:
+            status = "Unpaid" if self.payment_statuses[student_name] == "Paid" else "Paid"
+            self.payment_statuses[student_name] = status
+            is_paid = status == "Paid"
+            self.payment_cards[student_name].configure(
+                text=f"{student_name}\n\n{self._t(status).upper()}",
+                fg_color=("#2f855a", "#276749") if is_paid else ("#c53030", "#9b2c2c"),
+                hover_color=("#276749", "#22543d") if is_paid else ("#9b2c2c", "#742a2a"),
+            )
+            status_label.configure(
+                text=self._t("Unsaved payment changes. Select Save Payments to keep them.")
+            )
+
+        def save_payments() -> None:
+            month = month_entry.get().strip()
+            if not self.payment_repository._valid_month(month):
+                messagebox.showwarning(
+                    self._t("Invalid month"),
+                    self._t("Enter a month as YYYY-MM."),
+                    parent=self,
+                )
+                return
+            records = [
+                PaymentRecord(month, student_name, status)
+                for student_name, status in self.payment_statuses.items()
+            ]
+            try:
+                self.payment_repository.save_month(month, records)
+            except (OSError, csv.Error, ValueError) as error:
+                messagebox.showerror(
+                    self._t("Unable to save payments"),
+                    str(error),
+                    parent=self,
+                )
+                return
+            self.payment_saved_statuses = self.payment_statuses.copy()
+            status_label.configure(
+                text=self._t("Saved payment status for {month}.", month=month)
+            )
+
+        load_button.configure(command=load_month)
+        ctk.CTkButton(
+            page,
+            text=self._t("Save Payments"),
+            command=save_payments,
+            height=42,
+            width=260,
+            state=("disabled" if payment_load_error or not students else "normal"),
+        ).grid(row=6, column=0, pady=(10, 0))
+        self._add_back_button(page, row=5)
+        load_month()
 
     def _show_take_attendance(self) -> None:
         """Create today's attendance cards using roster and saved-day data.

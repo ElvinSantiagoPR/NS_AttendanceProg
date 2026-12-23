@@ -1,5 +1,6 @@
 const STORAGE_KEY = "ns-attendance-web-v1";
 const STATUS_VALUES = ["Present", "Absent"];
+const PAYMENT_STATUS_VALUES = ["Paid", "Unpaid"];
 const appRoot = document.querySelector("#app");
 
 const translations = {
@@ -8,6 +9,7 @@ const translations = {
   "Add a Student": "Agregar estudiante",
   "Take Attendance": "Tomar asistencia",
   "View/Edit Records": "Ver/Editar registros",
+  "Monthly Payments": "Pagos mensuales",
   "CSV Files & Backup": "Archivos CSV y copia de seguridad",
   "Back to main menu": "Volver al menú principal",
   "Students": "Estudiantes",
@@ -17,6 +19,14 @@ const translations = {
   "No students added yet.": "Todavía no hay estudiantes.",
   "Present": "Presente",
   "Absent": "Ausente",
+  "Paid": "Pagado",
+  "Unpaid": "No pagado",
+  "Payment month": "Mes de pago",
+  "Load Month": "Cargar mes",
+  "Save Payments": "Guardar pagos",
+  "Enter a month as YYYY-MM.": "Escribe el mes como AAAA-MM.",
+  "Payment changes have not been saved. Discard them?": "Hay cambios de pago sin guardar. ¿Descartarlos?",
+  "Saved payment status for": "Se guardó el estado de pago de",
   "Save Today's Attendance": "Guardar asistencia de hoy",
   "Attendance for selected date": "Asistencia de la fecha seleccionada",
   "Load Date": "Cargar fecha",
@@ -46,9 +56,11 @@ const translations = {
   "Choose a valid date.": "Selecciona una fecha válida.",
   "Student roster": "Lista de estudiantes",
   "Attendance records": "Registros de asistencia",
+  "Monthly payment records": "Registros de pagos mensuales",
   "Language preference": "Preferencia de idioma",
   "CSV header: StudentName. Importing replaces the roster.": "Encabezado CSV: StudentName. La importación reemplaza la lista.",
   "CSV header: Date,StudentName,Status. Importing replaces all records.": "Encabezado CSV: Date,StudentName,Status. La importación reemplaza todos los registros.",
+  "CSV header: Month,StudentName,Status.": "Encabezado CSV: Month,StudentName,Status.",
   "CSV header: Language, with one value: en or es.": "Encabezado CSV: Language, con un valor: en o es.",
   "Important:": "Importante:",
   "The app's browser copy is not a CSV backup. Download each CSV, then keep it in Files under On My iPad. Make sure iCloud Backup is enabled for this iPad.": "La copia del navegador no es un respaldo CSV. Descarga cada CSV y guárdalo en Archivos, dentro de En mi iPad. Asegúrate de que el respaldo de iCloud esté activado.",
@@ -73,8 +85,12 @@ function localDateString(date = new Date()) {
   return `${year}-${month}-${day}`;
 }
 
+function localMonthString(date = new Date()) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+}
+
 function defaultState() {
-  return { students: [], records: [], language: "en" };
+  return { students: [], records: [], payments: [], language: "en" };
 }
 
 function validateStoredState(value) {
@@ -102,10 +118,26 @@ function validateStoredState(value) {
       throw new Error("Saved browser data contains an invalid attendance record.");
     }
   }
+  for (const record of (Array.isArray(value.payments) ? value.payments : [])) {
+    if (
+      !record
+      || !isValidMonth(record.month)
+      || typeof record.studentName !== "string"
+      || !record.studentName.trim()
+      || !PAYMENT_STATUS_VALUES.includes(record.status)
+    ) {
+      throw new Error("Saved browser data contains an invalid payment record.");
+    }
+  }
   return {
     students: value.students.map((name) => name.trim()),
     records: value.records.map((record) => ({
       date: record.date,
+      studentName: record.studentName.trim(),
+      status: record.status,
+    })),
+    payments: (Array.isArray(value.payments) ? value.payments : []).map((record) => ({
+      month: record.month,
       studentName: record.studentName.trim(),
       status: record.status,
     })),
@@ -127,6 +159,7 @@ let notice = initialStorageError;
 let noticeIsError = Boolean(initialStorageError);
 let dailyDraft = null;
 let historyDraft = null;
+let paymentDraft = null;
 
 export function parseCsv(text) {
   text = text.replace(/^\uFEFF/, "");
@@ -181,6 +214,12 @@ export function encodeCsv(rows) {
   }).join(",")).join("\r\n")}\r\n`;
 }
 
+function isValidMonth(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}$/.test(value)) return false;
+  const [year, month] = value.split("-").map(Number);
+  return year >= 1 && month >= 1 && month <= 12;
+}
+
 function isValidDate(value) {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const [year, month, day] = value.split("-").map(Number);
@@ -212,6 +251,37 @@ export function parseStudentsCsv(text) {
     students.push(name);
   }
   return students;
+}
+
+export function parsePaymentsCsv(text) {
+  const rows = parseCsv(text);
+  if (
+    !rows.length
+    || rows[0].length !== 3
+    || rows[0][0] !== "Month"
+    || rows[0][1] !== "StudentName"
+    || rows[0][2] !== "Status"
+  ) {
+    throw new Error("The payment CSV must have the columns Month,StudentName,Status.");
+  }
+  const records = [];
+  const seen = new Set();
+  for (const [index, row] of rows.slice(1).entries()) {
+    const rowNumber = index + 2;
+    if (row.length !== 3) throw new Error(`Unexpected data on CSV row ${rowNumber}.`);
+    const [month, rawName, status] = row;
+    const studentName = rawName.trim();
+    if (!isValidMonth(month)) throw new Error(`Invalid month on CSV row ${rowNumber}: ${month}.`);
+    if (!studentName) throw new Error(`Student name is missing on CSV row ${rowNumber}.`);
+    if (!PAYMENT_STATUS_VALUES.includes(status)) {
+      throw new Error(`Invalid payment status on CSV row ${rowNumber}.`);
+    }
+    const key = `${month}\u0000${studentKey(studentName)}`;
+    if (seen.has(key)) throw new Error(`Duplicate payment entry on CSV row ${rowNumber}.`);
+    seen.add(key);
+    records.push({ month, studentName, status });
+  }
+  return records;
 }
 
 export function parseAttendanceCsv(text) {
@@ -286,7 +356,10 @@ function isDirty(draft) {
 }
 
 function confirmLeavingDraft() {
-  if (!isDirty(dailyDraft) && !isDirty(historyDraft)) return true;
+  if (!isDirty(dailyDraft) && !isDirty(historyDraft) && !isDirty(paymentDraft)) return true;
+  if (isDirty(paymentDraft)) {
+    return window.confirm(t("Payment changes have not been saved. Discard them?"));
+  }
   return window.confirm(t("Attendance changes have not been saved. Discard them?"));
 }
 
@@ -294,11 +367,13 @@ function navigate(nextScreen) {
   if (nextScreen !== screen && !confirmLeavingDraft()) return;
   if (screen === "daily" && nextScreen !== "daily") dailyDraft = null;
   if (screen === "history" && nextScreen !== "history") historyDraft = null;
+  if (screen === "payments" && nextScreen !== "payments") paymentDraft = null;
   screen = nextScreen;
   notice = "";
   noticeIsError = false;
   if (screen === "daily") openDailyDraft();
   if (screen === "history") openHistoryDraft(localDateString());
+  if (screen === "payments") openPaymentDraft(localMonthString());
   render();
 }
 
@@ -328,6 +403,22 @@ function openHistoryDraft(date) {
       .map((record) => [record.studentName, record.status]),
   );
   historyDraft = { date, statuses, savedStatuses: cloneStatuses(statuses) };
+}
+
+function openPaymentDraft(month) {
+  const savedStatuses = {};
+  for (const record of state.payments) {
+    if (record.month === month) {
+      savedStatuses[studentKey(record.studentName)] = record.status;
+    }
+  }
+  const statuses = Object.fromEntries(
+    state.students.map((name) => [
+      name,
+      savedStatuses[studentKey(name)] || "Unpaid",
+    ]),
+  );
+  paymentDraft = { month, statuses, savedStatuses: cloneStatuses(statuses) };
 }
 
 function mergeDay(records, date, statuses) {
@@ -374,6 +465,14 @@ function header(title, showFiles = true) {
     <footer class="footer">${t("CSV files stay on this device unless you choose to export them. Keep exported files in On My iPad and include them in iCloud Backup.")}</footer>`;
 }
 
+function currentMonthPaymentStatus(studentName) {
+  const month = localMonthString();
+  const record = state.payments.find(
+    (item) => item.month === month && studentKey(item.studentName) === studentKey(studentName),
+  );
+  return record ? record.status : "Unpaid";
+}
+
 function renderMenu(content) {
   content.innerHTML = `
     <section class="panel">
@@ -382,6 +481,7 @@ function renderMenu(content) {
         <button data-screen="students">${t("Add a Student")}</button>
         <button data-screen="daily">${t("Take Attendance")}</button>
         <button class="secondary" data-screen="history">${t("View/Edit Records")}</button>
+        <button class="secondary" data-screen="payments">${t("Monthly Payments")}</button>
         <button class="secondary" data-screen="files">${t("CSV Files & Backup")}</button>
       </nav>
     </section>`;
@@ -400,6 +500,9 @@ function renderStudents(content) {
           ? state.students.map((name, index) => `
             <div class="student-row">
               <span class="student-name">${escapeHtml(name)}</span>
+                  <span class="payment-badge ${currentMonthPaymentStatus(name) === "Paid" ? "paid" : "unpaid"}">
+                    ${escapeHtml(localMonthString())}: ${t(currentMonthPaymentStatus(name))}
+                  </span>
               <button class="secondary small" data-edit-student="${index}">${t("Edit")}</button>
             </div>`).join("")
           : `<p class="empty">${t("No students added yet.")}</p>`}
@@ -448,6 +551,10 @@ function renderStudents(content) {
         students: state.students.map((name, studentIndex) =>
           studentIndex === index ? newName : name),
         records: state.records.map((record) =>
+          studentKey(record.studentName) === studentKey(oldName)
+            ? { ...record, studentName: newName }
+            : record),
+        payments: state.payments.map((record) =>
           studentKey(record.studentName) === studentKey(oldName)
             ? { ...record, studentName: newName }
             : record),
@@ -557,6 +664,72 @@ function renderHistory(content) {
   });
 }
 
+function mergePayments(records, month, statuses) {
+  const next = records.filter((record) => record.month !== month).map((record) => ({ ...record }));
+  for (const [studentName, status] of Object.entries(statuses)) {
+    next.push({ month, studentName, status });
+  }
+  return next;
+}
+
+function renderPayments(content) {
+  if (!paymentDraft) openPaymentDraft(localMonthString());
+  content.innerHTML = `
+    <section class="panel">
+      <div class="date-row">
+        <label class="date-control">
+          <span>${t("Payment month")}</span>
+          <input id="payment-month" type="month" value="${escapeHtml(paymentDraft.month)}">
+        </label>
+        <button id="load-payment-month" class="secondary">${t("Load Month")}</button>
+      </div>
+      <div class="attendance-list">
+        ${state.students.map((name) => {
+          const paid = paymentDraft.statuses[name] === "Paid";
+          return `
+            <button class="attendance-card ${paid ? "present" : ""}" data-payment-student="${escapeHtml(name)}" aria-pressed="${paid}">
+              <span class="card-name">${escapeHtml(name)}</span>
+              <span class="card-status">${t(paymentDraft.statuses[name]).toLocaleUpperCase()}</span>
+            </button>`;
+        }).join("") || `<p class="empty">${t("No students added yet.")}</p>`}
+      </div>
+      <div class="button-row">
+        <button id="save-payments">${t("Save Payments")}</button>
+        <button class="subtle" data-screen="menu">${t("Back to main menu")}</button>
+      </div>
+    </section>`;
+
+  content.querySelector("#load-payment-month").addEventListener("click", () => {
+    const month = content.querySelector("#payment-month").value;
+    if (!isValidMonth(month)) {
+      setNotice(t("Enter a month as YYYY-MM."), true);
+      return;
+    }
+    openPaymentDraft(month);
+    render();
+  });
+  content.querySelectorAll("[data-payment-student]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const name = button.dataset.paymentStudent;
+      paymentDraft.statuses[name] = paymentDraft.statuses[name] === "Paid" ? "Unpaid" : "Paid";
+      render();
+    });
+  });
+  content.querySelector("#save-payments").addEventListener("click", () => {
+    const month = content.querySelector("#payment-month").value;
+    if (!isValidMonth(month)) {
+      setNotice(t("Enter a month as YYYY-MM."), true);
+      return;
+    }
+    paymentDraft.month = month;
+    const next = { ...state, payments: mergePayments(state.payments, month, paymentDraft.statuses) };
+    if (commit(next, `${t("Saved payment status for")} ${month}.`)) {
+      paymentDraft.savedStatuses = cloneStatuses(paymentDraft.statuses);
+      render();
+    }
+  });
+}
+
 const csvDefinitions = [
   {
     key: "students",
@@ -578,6 +751,18 @@ const csvDefinitions = [
     ]),
     parse: parseAttendanceCsv,
     replace: (next, value) => ({ ...next, records: value }),
+  },
+  {
+    key: "payments",
+    filename: "payments.csv",
+    title: "Monthly payment records",
+    description: "CSV header: Month,StudentName,Status.",
+    serialize: () => encodeCsv([
+      ["Month", "StudentName", "Status"],
+      ...state.payments.map((record) => [record.month, record.studentName, record.status]),
+    ]),
+    parse: parsePaymentsCsv,
+    replace: (next, value) => ({ ...next, payments: value }),
   },
   {
     key: "language",
@@ -681,6 +866,7 @@ function render() {
     students: t("Add a Student"),
     daily: t("Take Attendance"),
     history: t("View/Edit Records"),
+    payments: t("Monthly Payments"),
     files: t("CSV Files & Backup"),
   }[screen];
   appRoot.innerHTML = `<div class="app-shell">${header(title, screen !== "files")}</div>`;
@@ -689,6 +875,7 @@ function render() {
   else if (screen === "students") renderStudents(content);
   else if (screen === "daily") renderDaily(content);
   else if (screen === "history") renderHistory(content);
+  else if (screen === "payments") renderPayments(content);
   else renderFiles(content);
 
   appRoot.querySelectorAll("[data-screen]").forEach((button) => {

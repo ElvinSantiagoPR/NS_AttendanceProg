@@ -4,7 +4,13 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from attendance import AttendanceRecord, AttendanceRepository, StudentRepository
+from attendance import (
+    AttendanceRecord,
+    AttendanceRepository,
+    PaymentRecord,
+    PaymentRepository,
+    StudentRepository,
+)
 from localization import LanguagePreferenceRepository, translate
 
 
@@ -96,6 +102,49 @@ class AttendanceRepositoryTests(unittest.TestCase):
                 AttendanceRecord(date(2026, 10, 25), "John Smith", "Present"),
             ],
         )
+
+
+class PaymentRepositoryTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temp_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp_dir.cleanup)
+        self.csv_path = Path(self.temp_dir.name) / "payments.csv"
+        self.repository = PaymentRepository(self.csv_path)
+
+    def test_creates_csv_with_header_when_loading_missing_file(self) -> None:
+        self.assertEqual(self.repository.load_records(), [])
+        with self.csv_path.open(encoding="utf-8", newline="") as csv_file:
+            self.assertEqual(
+                next(csv.reader(csv_file)),
+                ["Month", "StudentName", "Status"],
+            )
+
+    def test_saves_and_replaces_one_month(self) -> None:
+        self.repository.save_month(
+            "2026-12",
+            [PaymentRecord("2026-12", "John Smith", "Paid")],
+        )
+        self.repository.save_month(
+            "2026-12",
+            [PaymentRecord("2026-12", "John Smith", "Unpaid")],
+        )
+
+        self.assertEqual(
+            self.repository.load_records(),
+            [PaymentRecord("2026-12", "John Smith", "Unpaid")],
+        )
+
+    def test_rejects_invalid_month_and_status(self) -> None:
+        with self.assertRaisesRegex(ValueError, "Invalid payment month"):
+            self.repository.save_month(
+                "2026-13",
+                [PaymentRecord("2026-13", "John Smith", "Paid")],
+            )
+        with self.assertRaisesRegex(ValueError, "Payment status must be"):
+            self.repository.save_month(
+                "2026-12",
+                [PaymentRecord("2026-12", "John Smith", "Pending")],
+            )
 
 
 class StudentRepositoryTests(unittest.TestCase):

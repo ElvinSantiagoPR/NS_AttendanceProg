@@ -14,6 +14,7 @@ SPANISH_TRANSLATIONS = {
     "Add a Student": "Agregar estudiante",
     "Take Attendance": "Tomar asistencia",
     "View/Edit Records": "Ver/Editar Registros",
+    "Monthly Payments": "Pagos mensuales",
     "Back to main menu": "Volver al menú principal",
     "Enter student name": "Escribe el nombre del estudiante",
     "Students": "Estudiantes",
@@ -111,6 +112,21 @@ SPANISH_TRANSLATIONS = {
     "October": "Octubre",
     "November": "Noviembre",
     "December": "Diciembre",
+    "Load Month": "Cargar mes",
+    "Payment status": "Estado de pago",
+    "Paid": "Pagado",
+    "Unpaid": "No pagado",
+    "Save Payments": "Guardar pagos",
+    "Invalid month": "Mes inválido",
+    "Enter a month as YYYY-MM.": "Escribe el mes como AAAA-MM.",
+    "Unable to load payments: {error}": "No se pudieron cargar los pagos: {error}",
+    "Unable to save payments": "No se pudieron guardar los pagos",
+    "Unsaved payment changes. Select Save Payments to keep them.": (
+        "Hay cambios de pago sin guardar. Selecciona Guardar pagos para conservarlos."
+    ),
+    "Loaded payment status for {month}.": "Se cargó el estado de pago de {month}.",
+    "Saved payment status for {month}.": "Se guardó el estado de pago de {month}.",
+    "{month}: {status}": "{month}: {status}",
 }
 
 

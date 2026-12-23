@@ -6,8 +6,11 @@ from typing import Literal
 
 
 AttendanceStatus = Literal["Present", "Absent"]
+PaymentStatus = Literal["Paid", "Unpaid"]
 CSV_HEADERS = ("Date", "StudentName", "Status")
 VALID_STATUSES = ("Present", "Absent")
+PAYMENT_CSV_HEADERS = ("Month", "StudentName", "Status")
+VALID_PAYMENT_STATUSES = ("Paid", "Unpaid")
 
 
 @dataclass(frozen=True, slots=True)
@@ -192,6 +195,121 @@ class AttendanceRepository:
                 writer.writerow(
                     (record.date.isoformat(), record.student_name, record.status)
                 )
+
+
+@dataclass(frozen=True, slots=True)
+class PaymentRecord:
+    """One student's payment status for a YYYY-MM month."""
+
+    month: str
+    student_name: str
+    status: PaymentStatus
+
+
+class PaymentRepository:
+    """Read and write monthly student payment rows in a CSV file."""
+
+    def __init__(self, csv_path: Path) -> None:
+        self.csv_path = csv_path
+
+    def load_records(self) -> list[PaymentRecord]:
+        self._ensure_file()
+        records: list[PaymentRecord] = []
+        with self.csv_path.open("r", encoding="utf-8", newline="") as csv_file:
+            reader = csv.DictReader(csv_file)
+            if tuple(reader.fieldnames or ()) != PAYMENT_CSV_HEADERS:
+                raise ValueError(
+                    "The payment CSV must have the columns Month,StudentName,Status."
+                )
+            for row_number, row in enumerate(reader, start=2):
+                if None in row:
+                    raise ValueError(f"Unexpected extra data on CSV row {row_number}.")
+
+                month = (row.get("Month") or "").strip()
+                student_name = (row.get("StudentName") or "").strip()
+                status = row.get("Status")
+                if not self._valid_month(month):
+                    raise ValueError(
+                        f"Invalid payment month on CSV row {row_number}: {month!r}."
+                    )
+                if not student_name:
+                    raise ValueError(f"Student name is missing on CSV row {row_number}.")
+                if status not in VALID_PAYMENT_STATUSES:
+                    raise ValueError(
+                        f"Invalid payment status on CSV row {row_number}: {status!r}."
+                    )
+                records.append(PaymentRecord(month, student_name, status))
+        return records
+
+    def save_month(self, month: str, records: list[PaymentRecord]) -> None:
+        if not self._valid_month(month):
+            raise ValueError(f"Invalid payment month: {month!r}.")
+
+        validated: list[PaymentRecord] = []
+        keys: set[str] = set()
+        for record in records:
+            student_name = record.student_name.strip()
+            if record.month != month:
+                raise ValueError("Payment record month does not match the selected month.")
+            if not student_name:
+                raise ValueError("Student name cannot be empty.")
+            if record.status not in VALID_PAYMENT_STATUSES:
+                raise ValueError(
+                    f"Payment status must be Paid or Unpaid: {record.status!r}."
+                )
+            key = student_name.casefold()
+            if key in keys:
+                raise ValueError(f"Duplicate payment entry for {student_name!r}.")
+            keys.add(key)
+            validated.append(PaymentRecord(month, student_name, record.status))
+
+        existing = self.load_records()
+        remaining = [
+            record
+            for record in existing
+            if record.month != month
+        ]
+        remaining.extend(validated)
+        self._save_records(remaining)
+
+    def rename_student_history(self, old_name: str, new_name: str) -> None:
+        normalized_old_name = old_name.strip()
+        normalized_new_name = new_name.strip()
+        if not normalized_old_name or not normalized_new_name:
+            raise ValueError("Student name cannot be empty.")
+        records = self.load_records()
+        updated = [
+            PaymentRecord(record.month, normalized_new_name, record.status)
+            if record.student_name.casefold() == normalized_old_name.casefold()
+            else record
+            for record in records
+        ]
+        if updated != records:
+            self._save_records(updated)
+
+    @staticmethod
+    def _valid_month(value: str) -> bool:
+        if len(value) != 7 or value[4] != "-":
+            return False
+        try:
+            year = int(value[:4])
+            month = int(value[5:])
+            return year >= 1 and 1 <= month <= 12
+        except ValueError:
+            return False
+
+    def _ensure_file(self) -> None:
+        self.csv_path.parent.mkdir(parents=True, exist_ok=True)
+        if not self.csv_path.exists() or self.csv_path.stat().st_size == 0:
+            with self.csv_path.open("w", encoding="utf-8", newline="") as csv_file:
+                csv.writer(csv_file).writerow(PAYMENT_CSV_HEADERS)
+
+    def _save_records(self, records: list[PaymentRecord]) -> None:
+        with self.csv_path.open("w", encoding="utf-8", newline="") as csv_file:
+            writer = csv.writer(csv_file)
+            writer.writerow(PAYMENT_CSV_HEADERS)
+            for record in sorted(records, key=lambda item: (item.month, item.student_name.casefold())):
+                writer.writerow((record.month, record.student_name, record.status))
 
 
 class StudentRepository:

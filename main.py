@@ -4,7 +4,7 @@ from pathlib import Path
 import customtkinter as ctk
 
 from app import AttendanceApp
-from attendance import AttendanceRepository, StudentRepository
+from attendance import AttendanceRepository, PaymentRepository, StudentRepository
 from localization import LanguagePreferenceRepository
 
 
@@ -32,6 +32,7 @@ def main() -> None:
     data_directory = get_data_directory()
     attendance_repository = AttendanceRepository(data_directory / "attendance.csv")
     student_repository = StudentRepository(data_directory / "students.csv")
+    payment_repository = PaymentRepository(data_directory / "payments.csv")
     language_repository = LanguagePreferenceRepository(
         data_directory / "language.csv"
     )
@@ -39,6 +40,7 @@ def main() -> None:
         attendance_repository,
         student_repository,
         language_repository,
+        payment_repository,
     )
     app.mainloop()
 

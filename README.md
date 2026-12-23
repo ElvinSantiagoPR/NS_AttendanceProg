@@ -26,6 +26,13 @@ the columns `Date,StudentName,Status`. Dates use `YYYY-MM-DD`; statuses are
 `Present` or `Absent`. Marking the same student again on the same date updates
 that day's record rather than adding a duplicate.
 
+Monthly payment status is stored in `payments.csv` with
+`Month,StudentName,Status`, using `YYYY-MM` months and `Paid` or `Unpaid`
+statuses. Choose **Monthly Payments**, select a month, and click each student
+card to mark whether the payment is paid. The Add a Student roster shows a
+badge for the current month. Payment changes are also included in the browser
+app's CSV import/export tools.
+
 On the attendance screen, each student appears on a status card. New students
 start as Absent unless they already have a status saved for the current date.
 Click a card to toggle its status, then choose **Save Today's Attendance** to

@@ -188,6 +188,24 @@ p {
   font-weight: 600;
 }
 
+.payment-badge {
+  border-radius: 999px;
+  padding: 6px 10px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.payment-badge.paid {
+  color: #276749;
+  background: #dcfce7;
+}
+
+.payment-badge.unpaid {
+  color: #742a2a;
+  background: #fee2e2;
+}
+
 .add-form {
   display: flex;
   gap: 9px;
